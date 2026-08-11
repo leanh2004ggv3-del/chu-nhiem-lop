@@ -4,10 +4,12 @@
  */
 
 import { authService } from './features/auth/authService.js';
+import { renderLoginModal } from './features/auth/loginModal.js';
 import { renderTeacherDashboard } from './features/teacher/teacherDashboard.js';
 import { renderStudentPortal } from './features/student/studentPortal.js';
 import { renderMaterialsManager } from './features/materials/materialsManager.js';
 import { renderAdminCenter } from './features/admin/adminCenter.js';
+import { showToast } from './utils/notifications.js';
 
 class AppController {
     constructor() {
@@ -18,12 +20,16 @@ class AppController {
     init() {
         this.mainContainer = document.getElementById('app-main-content');
         this.bindGlobalNavigation();
-        this.bindRoleSelector();
+        this.bindUserAuthControls();
         
-        // Listen to role changes
-        authService.subscribe(role => {
-            this.handleRoleChange(role);
+        // Listen to Auth State Changes
+        authService.subscribe(user => {
+            this.updateHeaderUserProfile(user);
+            this.handleRoleChange(user ? user.role : 'student');
         });
+
+        // Update header initial state
+        this.updateHeaderUserProfile(authService.getUser());
 
         // Initial view load
         this.renderActiveView();
@@ -33,18 +39,72 @@ class AppController {
         document.querySelectorAll('.nav-tab-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 const targetTab = e.currentTarget.getAttribute('data-tab');
+                
+                // AuthGuard: Check Admin Role Protection
+                if (targetTab === 'admin' && !authService.isAdmin()) {
+                    showToast('🔒 Yêu cầu đăng nhập tài khoản Giáo viên Chủ nhiệm / Admin!', 'warning');
+                    renderLoginModal();
+                    return;
+                }
+
                 this.switchTab(targetTab);
             });
         });
     }
 
-    bindRoleSelector() {
+    bindUserAuthControls() {
+        const loginBtn = document.getElementById('btn-header-login');
+        if (loginBtn) {
+            loginBtn.addEventListener('click', () => renderLoginModal());
+        }
+
         const roleSelect = document.getElementById('role-selector');
         if (roleSelect) {
             roleSelect.value = authService.getRole();
             roleSelect.addEventListener('change', (e) => {
-                authService.setRole(e.target.value);
+                const newRole = e.target.value;
+                if (newRole === 'teacher') authService.loginAsPreset('TEACHER');
+                else if (newRole === 'officer') authService.loginAsPreset('OFFICER');
+                else authService.loginAsPreset('STUDENT');
             });
+        }
+    }
+
+    updateHeaderUserProfile(user) {
+        const profileEl = document.getElementById('header-user-profile');
+        if (!profileEl) return;
+
+        if (user) {
+            profileEl.innerHTML = `
+                <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 p-1.5 pr-3 rounded-2xl border border-slate-200 dark:border-slate-700">
+                    <span class="w-8 h-8 rounded-xl bg-indigo-500/10 flex items-center justify-center text-lg">${user.avatar || '👤'}</span>
+                    <div class="text-left hidden sm:block">
+                        <div class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-none">${user.full_name}</div>
+                        <div class="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold leading-tight">${user.role_name || user.role}</div>
+                    </div>
+                    <button id="btn-logout-header" class="ml-1 p-1 rounded-lg text-slate-400 hover:text-rose-500 text-xs font-bold transition-colors" title="Đăng xuất">
+                        🚪
+                    </button>
+                </div>
+            `;
+
+            profileEl.querySelector('#btn-logout-header')?.addEventListener('click', () => {
+                authService.logout();
+                renderLoginModal();
+            });
+        } else {
+            profileEl.innerHTML = `
+                <button id="btn-trigger-login-modal" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5">
+                    <span>🔑 Đăng Nhập</span>
+                </button>
+            `;
+            profileEl.querySelector('#btn-trigger-login-modal')?.addEventListener('click', () => renderLoginModal());
+        }
+
+        // Sync role selector dropdown
+        const roleSelect = document.getElementById('role-selector');
+        if (roleSelect && user) {
+            roleSelect.value = user.role;
         }
     }
 
@@ -68,9 +128,13 @@ class AppController {
 
     handleRoleChange(role) {
         if (role === 'student' || role === 'officer') {
-            this.switchTab('student-portal');
+            if (this.activeTab === 'admin') {
+                this.switchTab('student-portal');
+            } else {
+                this.renderActiveView();
+            }
         } else {
-            this.switchTab('dashboard');
+            this.renderActiveView();
         }
     }
 
@@ -117,7 +181,7 @@ class AppController {
                     <div class="p-5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-3">
                         <div class="font-bold text-amber-700 dark:text-amber-300 text-sm uppercase">2. Tầng Bảo Mật & Middleware</div>
                         <ul class="text-xs space-y-2 text-slate-600 dark:text-slate-300">
-                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🔒 Supabase AuthGuard</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🔒 Supabase AuthGuard & Login System</li>
                             <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🔀 Role-Based Router</li>
                             <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🤖 LLM Gateway (Gemini API)</li>
                             <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🛡️ Row Level Security (RLS)</li>

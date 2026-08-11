@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Classroom App 4.0 - Quản Lý Lớp Chủ Nhiệm Supabase</title>
-    <meta name="description" content="Hệ thống quản lý lớp chủ nhiệm 4.0 kết nối trực tiếp CSDL Supabase PostgreSQL tích hợp AI Gemini tư vấn tâm lý.">
+    <title>Classroom App 4.0 - Quản Lý Lớp Chủ Nhiệm Supabase Auth</title>
+    <meta name="description" content="Hệ thống quản lý lớp chủ nhiệm 4.0 đầy đủ Đăng nhập Admin, Ban cán sự và Học sinh kết nối Supabase PostgreSQL.">
     
     <!-- Tailwind CSS v3 CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -35,7 +35,7 @@
 
     <!-- TOP HEADER / NAVBAR -->
     <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-700/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
             
             <!-- BRAND LOGO -->
             <div class="flex items-center gap-3">
@@ -44,47 +44,52 @@
                 </div>
                 <div>
                     <h1 class="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                        Classroom App <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 text-xs font-bold">Supabase DB</span>
+                        Classroom App <span class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-xs font-bold">10A1 Auth</span>
                     </h1>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Hệ thống Quản lý Lớp chủ nhiệm 10A1</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Hệ thống Quản lý Lớp chủ nhiệm Thông minh</p>
                 </div>
             </div>
 
             <!-- NAVIGATION TABS -->
-            <nav class="hidden lg:flex items-center gap-1.5 bg-slate-100/80 dark:bg-slate-900/60 p-1.5 rounded-2xl border border-slate-200/60 dark:border-slate-800">
-                <button data-tab="dashboard" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow-md">
+            <nav class="hidden lg:flex items-center gap-1 bg-slate-100/80 dark:bg-slate-900/60 p-1.5 rounded-2xl border border-slate-200/60 dark:border-slate-800">
+                <button data-tab="dashboard" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow-md">
                     📊 Bảng GVCN
                 </button>
-                <button data-tab="admin" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
+                <button data-tab="admin" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
                     👑 Quản Trị Admin
                 </button>
-                <button data-tab="student-portal" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
+                <button data-tab="student-portal" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
                     🎓 Cổng Học Sinh
                 </button>
-                <button data-tab="materials" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
+                <button data-tab="materials" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
                     📚 Học Liệu & Game
                 </button>
-                <button data-tab="architecture" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
+                <button data-tab="architecture" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
                     🗺️ Kiến Trúc 4 Tầng
                 </button>
             </nav>
 
-            <!-- CONTROLS, SUPABASE CONFIG & ROLE SELECTOR -->
+            <!-- CONTROLS, AUTH & ROLE SELECTOR -->
             <div class="flex items-center gap-2">
                 
+                <!-- LOGGED IN USER PROFILE / LOGIN BUTTON -->
+                <div id="header-user-profile">
+                    <!-- Injected by JavaScript -->
+                </div>
+
                 <!-- SUPABASE CONFIG BUTTON -->
-                <button id="btn-open-db-modal" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-all" title="Cấu hình kết nối CSDL Supabase">
-                    <span>⚡ Supabase Live DB</span>
+                <button id="btn-open-db-modal" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-all" title="Cấu hình kết nối CSDL Supabase">
+                    <span>⚡ Supabase DB</span>
                 </button>
 
                 <!-- ROLE SWITCHER -->
-                <div class="relative">
-                    <select id="role-selector" class="pl-9 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
-                        <option value="teacher">👨‍🏫 Giáo viên Chủ nhiệm (Admin)</option>
-                        <option value="officer">📋 Ban Cán sự Lớp (Officer)</option>
-                        <option value="student">🎓 Học sinh (Student)</option>
+                <div class="relative hidden sm:block">
+                    <select id="role-selector" class="pl-8 pr-7 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                        <option value="teacher">👨‍🏫 GVCN (Admin)</option>
+                        <option value="officer">📋 Ban Cán sự</option>
+                        <option value="student">🎓 Học sinh</option>
                     </select>
-                    <span class="absolute left-3 top-2.5 text-sm pointer-events-none">👤</span>
+                    <span class="absolute left-2.5 top-2.5 text-xs pointer-events-none">👤</span>
                 </div>
 
                 <!-- DARK MODE TOGGLE -->
@@ -108,12 +113,12 @@
         <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 max-w-md w-full mx-4 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
             <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
                 <h3 class="font-bold text-slate-800 dark:text-white text-lg flex items-center gap-2">
-                    <span>⚡</span> Nhập Kết Nối Supabase Live
+                    <span>⚡</span> Cấu Hình Supabase Live
                 </h3>
                 <button id="btn-close-db-modal" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
             </div>
             <p class="text-xs text-slate-500 leading-relaxed">
-                Nhập thông số **Project URL** và **Anon API Key** lấy từ Supabase Dashboard <em>(Project Settings &gt; API)</em> để kết nối dữ liệu thực tế:
+                Nhập thông số **Project URL** và **Anon API Key** lấy từ Supabase Dashboard <em>(Project Settings &gt; API)</em>:
             </p>
 
             <form id="form-save-supabase-keys" class="space-y-3">
@@ -146,7 +151,7 @@
             </div>
             <div class="flex items-center gap-4">
                 <span id="badge-db-status" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Supabase PostgreSQL Connected
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Supabase Auth & PostgreSQL Connected
                 </span>
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-medium">
                     🤖 Gemini LLM Ready
@@ -160,7 +165,7 @@
         // Modal & Theme Controls
         const dbModal = document.getElementById('modal-supabase-config');
         document.getElementById('btn-open-db-modal').addEventListener('click', () => {
-            document.getElementById('input-sb-url').value = localStorage.getItem('supabase_url') || '';
+            document.getElementById('input-sb-url').value = localStorage.getItem('supabase_url') || 'https://fyjsfinxgfjcyuriijoe.supabase.co';
             document.getElementById('input-sb-key').value = localStorage.getItem('supabase_anon_key') || '';
             document.getElementById('input-gm-key').value = localStorage.getItem('gemini_api_key') || '';
             dbModal.classList.remove('hidden');
