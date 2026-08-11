@@ -1,9 +1,30 @@
 /**
- * Supabase Client & Local Mock Storage Engine
- * Handles PostgreSQL Data Persistence & Storage Buckets
+ * Supabase Client & Realtime Data Engine
+ * Integrates directly with Supabase PostgreSQL Database & Storage
+ * ESM Import via CDN + Local Engine Fallback
  */
 
-import { MOCK_DATA } from '../config.js';
+import { APP_CONFIG, MOCK_DATA } from '../config.js';
+
+let supabaseClient = null;
+
+// Initialize Official Supabase JS SDK Client if credentials exist
+export function initSupabaseClient(url = '', key = '') {
+    const supabaseUrl = url || APP_CONFIG.SUPABASE_URL;
+    const supabaseKey = key || APP_CONFIG.SUPABASE_ANON_KEY;
+
+    if (supabaseUrl && supabaseKey && supabaseUrl.includes('supabase.co')) {
+        try {
+            if (window.supabase) {
+                supabaseClient = window.supabase.createClient(supabaseUrl, supabaseKey);
+                console.log('✅ Supabase PostgreSQL Client Connected Successfully!');
+            }
+        } catch (err) {
+            console.warn('⚠️ Supabase JS SDK connection failed, using local engine:', err);
+        }
+    }
+    return supabaseClient;
+}
 
 class SupabaseDataEngine {
     constructor() {
@@ -30,13 +51,60 @@ class SupabaseDataEngine {
         localStorage.setItem(this.storageKey, JSON.stringify(db));
     }
 
+    getClient() {
+        if (!supabaseClient) {
+            initSupabaseClient();
+        }
+        return supabaseClient;
+    }
+
     // --- WEEKLY REPORTS ---
     async getWeeklyReports() {
+        const client = this.getClient();
+        if (client) {
+            try {
+                const { data, error } = await client
+                    .from('weekly_reports')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (!error && data && data.length > 0) {
+                    return data;
+                }
+            } catch (err) {
+                console.warn('Supabase query fallback to local:', err);
+            }
+        }
         const db = this.getDB();
         return db.weeklyReports || [];
     }
 
     async addWeeklyReport(reportData) {
+        const client = this.getClient();
+        if (client) {
+            try {
+                const { data, error } = await client
+                    .from('weekly_reports')
+                    .insert([{
+                        week_number: reportData.week_number || 24,
+                        officer_name: reportData.officer_name,
+                        report_type: reportData.report_type,
+                        report_title: reportData.report_title || reportData.report_type,
+                        total_violations: reportData.total_violations || 0,
+                        commendations: reportData.commendations || '',
+                        details: reportData.details || '',
+                        status: 'submitted'
+                    }])
+                    .select();
+
+                if (!error && data && data.length > 0) {
+                    return data[0];
+                }
+            } catch (err) {
+                console.warn('Supabase insert fallback:', err);
+            }
+        }
+
         const db = this.getDB();
         const newReport = {
             id: 'rep-' + Date.now(),
@@ -50,6 +118,21 @@ class SupabaseDataEngine {
     }
 
     async updateReportStatus(reportId, newStatus, teacherNotes = '') {
+        const client = this.getClient();
+        if (client && !reportId.startsWith('rep-')) {
+            try {
+                const { data, error } = await client
+                    .from('weekly_reports')
+                    .update({ status: newStatus, teacher_notes: teacherNotes })
+                    .eq('id', reportId)
+                    .select();
+
+                if (!error && data) return data[0];
+            } catch (err) {
+                console.warn('Supabase update fallback:', err);
+            }
+        }
+
         const db = this.getDB();
         const index = db.weeklyReports.findIndex(r => r.id === reportId);
         if (index !== -1) {
@@ -61,13 +144,46 @@ class SupabaseDataEngine {
         return null;
     }
 
-    // --- MATERIALS & GAMES ---
+    // --- MATERIALS ---
     async getMaterials() {
+        const client = this.getClient();
+        if (client) {
+            try {
+                const { data, error } = await client
+                    .from('materials')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (!error && data && data.length > 0) return data;
+            } catch (err) {
+                console.warn('Supabase materials fetch fallback:', err);
+            }
+        }
         const db = this.getDB();
         return db.materials || [];
     }
 
     async addMaterial(materialData) {
+        const client = this.getClient();
+        if (client) {
+            try {
+                const { data, error } = await client
+                    .from('materials')
+                    .insert([{
+                        title: materialData.title,
+                        subject: materialData.subject,
+                        category: materialData.category || 'lecture',
+                        file_url: materialData.file_url,
+                        file_size: materialData.file_size || '1.5 MB'
+                    }])
+                    .select();
+
+                if (!error && data && data.length > 0) return data[0];
+            } catch (err) {
+                console.warn('Supabase add material fallback:', err);
+            }
+        }
+
         const db = this.getDB();
         const newMat = {
             id: 'mat-' + Date.now(),
@@ -80,34 +196,56 @@ class SupabaseDataEngine {
     }
 
     async deleteMaterial(id) {
+        const client = this.getClient();
+        if (client && !id.startsWith('mat-')) {
+            try {
+                await client.from('materials').delete().eq('id', id);
+            } catch (err) {
+                console.warn('Supabase delete material fallback:', err);
+            }
+        }
         const db = this.getDB();
         db.materials = (db.materials || []).filter(m => m.id !== id);
         this.saveDB(db);
     }
 
-    async getQuizzes() {
-        const db = this.getDB();
-        return db.quizzes || [];
-    }
-
-    async addQuiz(quizData) {
-        const db = this.getDB();
-        const newQuiz = {
-            id: 'quiz-' + Date.now(),
-            ...quizData
-        };
-        db.quizzes = [newQuiz, ...(db.quizzes || [])];
-        this.saveDB(db);
-        return newQuiz;
-    }
-
     // --- COUNSELING CHATS ---
     async getCounselingChats() {
+        const client = this.getClient();
+        if (client) {
+            try {
+                const { data, error } = await client
+                    .from('counseling_chats')
+                    .select('*')
+                    .order('created_at', { ascending: true });
+
+                if (!error && data && data.length > 0) return data;
+            } catch (err) {
+                console.warn('Supabase counseling chats fetch fallback:', err);
+            }
+        }
         const db = this.getDB();
         return db.counselingHistory || [];
     }
 
     async addCounselingMessage(sender, message) {
+        const client = this.getClient();
+        if (client) {
+            try {
+                const { data, error } = await client
+                    .from('counseling_chats')
+                    .insert([{
+                        sender: sender,
+                        message_text: message
+                    }])
+                    .select();
+
+                if (!error && data && data.length > 0) return data[0];
+            } catch (err) {
+                console.warn('Supabase add chat fallback:', err);
+            }
+        }
+
         const db = this.getDB();
         const newMsg = {
             id: 'chat-' + Date.now(),
@@ -118,6 +256,11 @@ class SupabaseDataEngine {
         db.counselingHistory = [...(db.counselingHistory || []), newMsg];
         this.saveDB(db);
         return newMsg;
+    }
+
+    async getQuizzes() {
+        const db = this.getDB();
+        return db.quizzes || [];
     }
 }
 

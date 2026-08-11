@@ -10,12 +10,12 @@ export const APP_CONFIG = {
     TEACHER_NAME: 'Thầy Dang Van Sach',
     TOTAL_STUDENTS: 40,
     
-    // Supabase Credentials (thay bằng key của Thầy/Cô khi deploy live)
-    SUPABASE_URL: 'https://xyz-classroom.supabase.co',
-    SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.mock_key',
+    // Supabase Credentials (Thầy/Cô có thể điền thông tin Supabase vào đây hoặc nhập trên giao diện Web)
+    SUPABASE_URL: localStorage.getItem('supabase_url') || '',
+    SUPABASE_ANON_KEY: localStorage.getItem('supabase_anon_key') || '',
 
-    // Gemini LLM API Key (có thể nhập trực tiếp trên UI hoặc config ở đây)
-    GEMINI_API_KEY: '',
+    // Gemini LLM API Key
+    GEMINI_API_KEY: localStorage.getItem('gemini_api_key') || '',
     
     // Role definitions
     ROLES: {
@@ -25,7 +25,7 @@ export const APP_CONFIG = {
     }
 };
 
-// Initial Mock Data
+// Initial Mock Data Fallback
 export const MOCK_DATA = {
     weeklyReports: [
         {
@@ -93,11 +93,6 @@ export const MOCK_DATA = {
                     question: 'Ngọn núi nào cao nhất Việt Nam và được mệnh danh là Nóc nhà Đông Dương?',
                     options: ['Mẫu Sơn', 'Bà Nà', 'Fansipan', 'Tây Côn Lĩnh'],
                     answer: 2
-                },
-                {
-                    question: 'Tinh thần làm việc nhóm hiệu quả nhất dựa trên yếu tố nào?',
-                    options: ['Một người làm hết', 'Tôn trọng & Lắng nghe nhau', 'Cạnh tranh gay gắt', 'Không giao tiếp'],
-                    answer: 1
                 }
             ]
         }
@@ -113,7 +108,7 @@ export const MOCK_DATA = {
         {
             id: 'chat-02',
             sender: 'ai',
-            message: 'Chào em nhé! Đừng quá buồn nha. Một điểm 6 không thể định nghĩa năng lực của em được đâu. Quan trọng là em tìm ra chỗ mình bị nhầm lẫn ở đâu để cải thiện. Em có muốn cùng Gấu lập kế hoạch ôn lại phần Lý này không nào? 🌟',
+            message: 'Chào em nhé! Đừng quá buồn nha. Một điểm 6 không thể định nghĩa năng lực của em được đâu. Em có muốn cùng Gấu lập kế hoạch ôn lại phần Lý này không nào? 🌟',
             time: '14:21'
         }
     ]
