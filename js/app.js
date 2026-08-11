@@ -25,25 +25,38 @@ class AppController {
         // Listen to Auth State Changes
         authService.subscribe(user => {
             this.updateHeaderUserProfile(user);
-            this.handleRoleChange(user ? user.role : 'student');
+            if (!user) {
+                renderLoginModal(true); // Mandatory full-screen Login/Register Gate if logged out
+            } else {
+                this.handleRoleChange(user.role);
+            }
         });
 
-        // Update header initial state
-        this.updateHeaderUserProfile(authService.getUser());
-
-        // Initial view load
-        this.renderActiveView();
+        // Strict Auth Gate Check on Load
+        if (!authService.isLoggedIn()) {
+            renderLoginModal(true); // Must log in or register first
+        } else {
+            this.updateHeaderUserProfile(authService.getUser());
+            this.renderActiveView();
+        }
     }
 
     bindGlobalNavigation() {
         document.querySelectorAll('.nav-tab-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
+                // Must be logged in first
+                if (!authService.isLoggedIn()) {
+                    showToast('🔒 Vui lòng Đăng nhập hoặc Đăng ký trước khi dùng web!', 'warning');
+                    renderLoginModal(true);
+                    return;
+                }
+
                 const targetTab = e.currentTarget.getAttribute('data-tab');
                 
                 // AuthGuard: Check Admin Role Protection
                 if (targetTab === 'admin' && !authService.isAdmin()) {
                     showToast('🔒 Yêu cầu đăng nhập tài khoản Giáo viên Chủ nhiệm / Admin!', 'warning');
-                    renderLoginModal();
+                    renderLoginModal(false);
                     return;
                 }
 
@@ -53,14 +66,9 @@ class AppController {
     }
 
     bindUserAuthControls() {
-        const loginBtn = document.getElementById('btn-header-login');
-        if (loginBtn) {
-            loginBtn.addEventListener('click', () => renderLoginModal());
-        }
-
         const roleSelect = document.getElementById('role-selector');
         if (roleSelect) {
-            roleSelect.value = authService.getRole();
+            roleSelect.value = authService.getRole() || 'student';
             roleSelect.addEventListener('change', (e) => {
                 const newRole = e.target.value;
                 if (newRole === 'teacher') authService.loginAsPreset('TEACHER');
@@ -82,7 +90,7 @@ class AppController {
                         <div class="text-xs font-bold text-slate-800 dark:text-slate-100 leading-none">${user.full_name}</div>
                         <div class="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold leading-tight">${user.role_name || user.role}</div>
                     </div>
-                    <button id="btn-logout-header" class="ml-1 p-1 rounded-lg text-slate-400 hover:text-rose-500 text-xs font-bold transition-colors" title="Đăng xuất">
+                    <button id="btn-logout-header" class="ml-1 p-1.5 rounded-lg hover:bg-rose-50 text-slate-400 hover:text-rose-500 text-xs font-bold transition-colors" title="Đăng xuất khỏi hệ thống">
                         🚪
                     </button>
                 </div>
@@ -90,15 +98,14 @@ class AppController {
 
             profileEl.querySelector('#btn-logout-header')?.addEventListener('click', () => {
                 authService.logout();
-                renderLoginModal();
             });
         } else {
             profileEl.innerHTML = `
                 <button id="btn-trigger-login-modal" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5">
-                    <span>🔑 Đăng Nhập</span>
+                    <span>🔑 Đăng Nhập / Đăng Ký</span>
                 </button>
             `;
-            profileEl.querySelector('#btn-trigger-login-modal')?.addEventListener('click', () => renderLoginModal());
+            profileEl.querySelector('#btn-trigger-login-modal')?.addEventListener('click', () => renderLoginModal(true));
         }
 
         // Sync role selector dropdown
@@ -181,7 +188,7 @@ class AppController {
                     <div class="p-5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-3">
                         <div class="font-bold text-amber-700 dark:text-amber-300 text-sm uppercase">2. Tầng Bảo Mật & Middleware</div>
                         <ul class="text-xs space-y-2 text-slate-600 dark:text-slate-300">
-                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🔒 Supabase AuthGuard & Login System</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🔒 Supabase AuthGuard & Mandatory Registration/Login Gate</li>
                             <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🔀 Role-Based Router</li>
                             <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🤖 LLM Gateway (Gemini API)</li>
                             <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🛡️ Row Level Security (RLS)</li>

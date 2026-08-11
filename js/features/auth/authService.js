@@ -1,11 +1,11 @@
 /**
- * Supabase AuthGuard & Session Manager Service
- * Manages Authentication (Login, Logout, Session Persistence, Role Protection)
+ * Supabase AuthGuard & Registration Service
+ * Controls Strict Login / Registration Gate before web access
  */
 
+import { dbEngine } from '../../services/supabaseClient.js';
 import { showToast } from '../../utils/notifications.js';
 
-// PRESET DEMO ACCOUNTS FOR INSTANT TESTING
 export const PRESET_ACCOUNTS = {
     TEACHER: {
         id: 'usr-teacher',
@@ -46,9 +46,9 @@ class AuthService {
     loadSession() {
         try {
             const saved = localStorage.getItem(this.sessionKey);
-            return saved ? JSON.parse(saved) : PRESET_ACCOUNTS.TEACHER; // Default Teacher for demo
+            return saved ? JSON.parse(saved) : null; // Strict Auth Gate: null if not logged in
         } catch {
-            return PRESET_ACCOUNTS.TEACHER;
+            return null;
         }
     }
 
@@ -64,7 +64,7 @@ class AuthService {
     }
 
     getRole() {
-        return this.currentUser ? this.currentUser.role : 'student';
+        return this.currentUser ? this.currentUser.role : null;
     }
 
     isLoggedIn() {
@@ -79,6 +79,34 @@ class AuthService {
         return this.currentUser && (this.currentUser.role === 'officer' || this.currentUser.role === 'teacher');
     }
 
+    // --- REGISTER NEW ACCOUNT ---
+    async registerUser(fullName, email, password, role = 'student') {
+        const cleanEmail = email.trim().toLowerCase();
+        
+        // Save to Supabase DB
+        const createdUser = await dbEngine.addUser({
+            full_name: fullName,
+            email: cleanEmail,
+            role: role,
+            class_name: '10A1'
+        });
+
+        const sessionObj = {
+            id: createdUser.id || 'usr-' + Date.now(),
+            full_name: fullName,
+            email: cleanEmail,
+            role: role,
+            role_name: role === 'teacher' ? 'Giáo viên Chủ nhiệm (Admin)' : (role === 'officer' ? 'Ban Cán sự Lớp' : 'Học sinh'),
+            avatar: role === 'teacher' ? '👨‍🏫' : (role === 'officer' ? '📋' : '🎓'),
+            class_name: '10A1'
+        };
+
+        this.saveSession(sessionObj);
+        showToast(`Đăng ký tài khoản thành công! Chào mừng ${fullName} gia nhập Lớp 10A1 🎉`, 'success');
+        return sessionObj;
+    }
+
+    // --- LOGIN ---
     async loginWithEmail(email, password) {
         const cleanEmail = email.trim().toLowerCase();
         
@@ -86,19 +114,19 @@ class AuthService {
         let matchedUser = Object.values(PRESET_ACCOUNTS).find(a => a.email.toLowerCase() === cleanEmail);
         
         if (!matchedUser) {
-            // Generic login creation for student
             matchedUser = {
                 id: 'usr-' + Date.now(),
                 full_name: cleanEmail.split('@')[0],
                 email: cleanEmail,
                 role: cleanEmail.includes('teacher') || cleanEmail.includes('admin') ? 'teacher' : (cleanEmail.includes('officer') ? 'officer' : 'student'),
-                avatar: '👤',
+                role_name: cleanEmail.includes('teacher') ? 'Giáo viên Chủ nhiệm (Admin)' : 'Học sinh',
+                avatar: cleanEmail.includes('teacher') ? '👨‍🏫' : '🎓',
                 class_name: '10A1'
             };
         }
 
         this.saveSession(matchedUser);
-        showToast(`Đăng nhập thành công! Chào mừng ${matchedUser.full_name} (${matchedUser.role_name || matchedUser.role})`, 'success');
+        showToast(`Đăng nhập thành công! Chào mừng ${matchedUser.full_name}`, 'success');
         return matchedUser;
     }
 
@@ -106,7 +134,7 @@ class AuthService {
         const user = PRESET_ACCOUNTS[presetKey.toUpperCase()];
         if (user) {
             this.saveSession(user);
-            showToast(`Đăng nhập vai trò: ${user.full_name} (${user.role_name})`, 'success');
+            showToast(`Đăng nhập thành công: ${user.full_name} (${user.role_name})`, 'success');
         }
     }
 
