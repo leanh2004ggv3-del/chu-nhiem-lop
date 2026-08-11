@@ -58,7 +58,7 @@ class SupabaseDataEngine {
         return supabaseClient;
     }
 
-    // --- USERS / ACCOUNTS CRUD ---
+    // --- USERS / ACCOUNTS CRUD & APPROVAL ---
     async getUsers() {
         const client = this.getClient();
         if (client) {
@@ -69,11 +69,11 @@ class SupabaseDataEngine {
         }
         const db = this.getDB();
         return db.users || [
-            { id: 'usr-01', full_name: 'Thầy Dang Van Sach', email: 'teacher@school.edu.vn', role: 'teacher', class_name: '10A1' },
-            { id: 'usr-02', full_name: 'Trần Minh Quân', email: 'quan.tm@student.edu.vn', role: 'officer', class_name: '10A1' },
-            { id: 'usr-03', full_name: 'Lê Hoàng Anh', email: 'anh.lh@student.edu.vn', role: 'officer', class_name: '10A1' },
-            { id: 'usr-04', full_name: 'Nguyễn Thu Trang', email: 'trang.nt@student.edu.vn', role: 'student', class_name: '10A1' },
-            { id: 'usr-05', full_name: 'Phạm Đức Anh', email: 'anh.pd@student.edu.vn', role: 'student', class_name: '10A1' }
+            { id: 'usr-01', full_name: 'Thầy Dang Van Sach', email: 'teacher@school.edu.vn', role: 'teacher', status: 'approved', class_name: '10A1' },
+            { id: 'usr-02', full_name: 'Trần Minh Quân', email: 'quan.tm@student.edu.vn', role: 'officer', status: 'approved', class_name: '10A1' },
+            { id: 'usr-03', full_name: 'Lê Hoàng Anh', email: 'anh.lh@student.edu.vn', role: 'officer', status: 'approved', class_name: '10A1' },
+            { id: 'usr-04', full_name: 'Nguyễn Thu Trang', email: 'trang.nt@student.edu.vn', role: 'student', status: 'approved', class_name: '10A1' },
+            { id: 'usr-05', full_name: 'Phạm Đức Anh', email: 'anh.pd@student.edu.vn', role: 'student', status: 'approved', class_name: '10A1' }
         ];
     }
 
@@ -85,6 +85,7 @@ class SupabaseDataEngine {
                     full_name: userData.full_name,
                     email: userData.email,
                     role: userData.role || 'student',
+                    status: userData.status || (userData.role === 'teacher' ? 'pending_approval' : 'approved'),
                     class_name: userData.class_name || '10A1'
                 }]).select();
                 if (!error && data && data.length > 0) return data[0];
@@ -95,6 +96,25 @@ class SupabaseDataEngine {
         db.users = [newUser, ...(db.users || [])];
         this.saveDB(db);
         return newUser;
+    }
+
+    async updateUserRoleStatus(userId, newRole, newStatus) {
+        const client = this.getClient();
+        if (client && !userId.startsWith('usr-')) {
+            try {
+                const { data, error } = await client.from('users').update({ role: newRole, status: newStatus }).eq('id', userId).select();
+                if (!error && data) return data[0];
+            } catch (err) { console.warn('Supabase updateUserRoleStatus fallback:', err); }
+        }
+        const db = this.getDB();
+        const index = db.users.findIndex(u => u.id === userId);
+        if (index !== -1) {
+            db.users[index].role = newRole;
+            db.users[index].status = newStatus;
+            this.saveDB(db);
+            return db.users[index];
+        }
+        return null;
     }
 
     async deleteUser(id) {

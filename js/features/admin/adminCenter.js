@@ -1,12 +1,6 @@
 /**
  * Admin Management Control Center (Khu vực Quản trị Admin Toàn diện)
- * Handles full CRUD & Configuration for all Website modules:
- * 1. User Accounts & Role Permissions
- * 2. Weekly Reports Admin Approval & Moderation
- * 3. Class Materials & Exam Guidelines
- * 4. Interactive Quiz Games Generator
- * 5. AI Counseling Logs & Sentiment Analytics
- * 6. System Configuration & Supabase/Gemini API Keys
+ * Handles full CRUD, User Approvals & Configuration for all Website modules
  */
 
 import { dbEngine } from '../../services/supabaseClient.js';
@@ -19,6 +13,8 @@ export async function renderAdminCenter(containerEl) {
     const materials = await dbEngine.getMaterials();
     const quizzes = await dbEngine.getQuizzes();
     const chats = await dbEngine.getCounselingChats();
+
+    const pendingTeachers = users.filter(u => u.role === 'teacher' && u.status === 'pending_approval');
 
     containerEl.innerHTML = `
         <div class="space-y-8 animate-fadeIn">
@@ -37,9 +33,15 @@ export async function renderAdminCenter(containerEl) {
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
-                    <span class="px-3.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Database Live Active
-                    </span>
+                    ${pendingTeachers.length > 0 ? `
+                        <span class="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center gap-1.5 animate-pulse">
+                            ⏳ ${pendingTeachers.length} Yêu cầu GVCN Chờ Phê Duyệt
+                        </span>
+                    ` : `
+                        <span class="px-3.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Database Live Active
+                        </span>
+                    `}
                 </div>
             </div>
 
@@ -84,8 +86,9 @@ export async function renderAdminCenter(containerEl) {
 
             <!-- ADMIN MODULE NAVIGATION SUB-TABS -->
             <div class="bg-white/80 dark:bg-slate-800/80 p-2 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-x-auto flex items-center gap-2">
-                <button data-admin-subtab="users" class="admin-subtab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow-md">
+                <button data-admin-subtab="users" class="admin-subtab-btn px-4 py-2.5 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow-md flex items-center gap-1.5">
                     👥 Quản lý Tài khoản (${users.length})
+                    ${pendingTeachers.length > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">${pendingTeachers.length}</span>` : ''}
                 </button>
                 <button data-admin-subtab="reports" class="admin-subtab-btn px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-all">
                     📋 Quản lý Báo cáo Tuần (${reports.length})
@@ -149,11 +152,53 @@ export async function renderAdminCenter(containerEl) {
 }
 
 // ====================================================================
-// SUBTAB 1: QUẢN LÝ TÀI KHOẢN & PHÂN QUYỀN (USERS & ROLES)
+// SUBTAB 1: QUẢN LÝ TÀI KHOẢN & PHÂN QUYỀN VÀ XÁC DUYỆT GVCN
 // ====================================================================
 function renderAdminUsersTab(containerEl, users, rootContainer) {
+    const pendingTeachers = users.filter(u => u.role === 'teacher' && u.status === 'pending_approval');
+
     containerEl.innerHTML = `
         <div class="space-y-6">
+            
+            <!-- PENDING TEACHERS APPROVAL CARD -->
+            ${pendingTeachers.length > 0 ? `
+                <div class="bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-600/10 rounded-2xl border border-amber-500/30 p-6 shadow-sm space-y-4">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl animate-bounce">⏳</span>
+                        <div>
+                            <h3 class="text-lg font-extrabold text-slate-900 dark:text-amber-300">
+                                Danh Sách Yêu Cầu Đăng Ký GVCN/Admin Chờ Phê Duyệt (${pendingTeachers.length})
+                            </h3>
+                            <p class="text-xs text-amber-700 dark:text-amber-400">
+                                Người dùng đăng ký vai trò GVCN cần được Admin hiện tại xác duyệt trước khi truy cập Admin Control Panel.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        ${pendingTeachers.map(pt => `
+                            <div class="p-4 rounded-xl bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                                <div>
+                                    <div class="font-bold text-slate-800 dark:text-slate-100 text-sm flex items-center gap-2">
+                                        <span>👨‍🏫 ${pt.full_name}</span>
+                                        <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 text-[10px] font-bold">Chờ duyệt</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-0.5">${pt.email} • Lớp ${pt.class_name || '10A1'}</div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button data-user-id="${pt.id}" class="btn-approve-teacher px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all">
+                                        ✅ Phê Duyệt GVCN
+                                    </button>
+                                    <button data-user-id="${pt.id}" class="btn-reject-teacher px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs transition-all">
+                                        ❌ Chuyển Học Sinh
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : ''}
+
             <!-- ADD USER FORM -->
             <div class="bg-white/80 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 shadow-sm">
                 <h3 class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
@@ -200,6 +245,7 @@ function renderAdminUsersTab(containerEl, users, rootContainer) {
                                 <th class="p-4">Email</th>
                                 <th class="p-4">Lớp</th>
                                 <th class="p-4">Vai Trò</th>
+                                <th class="p-4">Trạng Thái</th>
                                 <th class="p-4 text-right">Thao tác</th>
                             </tr>
                         </thead>
@@ -221,6 +267,11 @@ function renderAdminUsersTab(containerEl, users, rootContainer) {
                                             ${u.role === 'teacher' ? '👨‍🏫 GVCN' : u.role === 'officer' ? '📋 Ban Cán sự' : '🎓 Học sinh'}
                                         </span>
                                     </td>
+                                    <td class="p-4">
+                                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${u.status === 'pending_approval' ? 'bg-amber-100 text-amber-700 border border-amber-300' : 'bg-emerald-100 text-emerald-700'}">
+                                            ${u.status === 'pending_approval' ? '⏳ Chờ duyệt' : '✅ Đã duyệt'}
+                                        </span>
+                                    </td>
                                     <td class="p-4 text-right">
                                         <button data-user-id="${u.id}" class="btn-delete-user px-3 py-1 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold transition-all">
                                             Xóa
@@ -235,6 +286,26 @@ function renderAdminUsersTab(containerEl, users, rootContainer) {
         </div>
     `;
 
+    // Approve Teacher Request Event
+    containerEl.querySelectorAll('.btn-approve-teacher').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            const uid = e.currentTarget.getAttribute('data-user-id');
+            await dbEngine.updateUserRoleStatus(uid, 'teacher', 'approved');
+            showToast('✅ Đã phê duyệt quyền Giáo viên Chủ nhiệm (Admin) thành công!', 'success');
+            renderAdminCenter(rootContainer);
+        });
+    });
+
+    // Reject Teacher Request Event
+    containerEl.querySelectorAll('.btn-reject-teacher').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            const uid = e.currentTarget.getAttribute('data-user-id');
+            await dbEngine.updateUserRoleStatus(uid, 'student', 'approved');
+            showToast('Đã chuyển tài khoản về quyền Học sinh!', 'info');
+            renderAdminCenter(rootContainer);
+        });
+    });
+
     // Add User Event
     containerEl.querySelector('#form-admin-add-user')?.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -242,7 +313,7 @@ function renderAdminUsersTab(containerEl, users, rootContainer) {
         const email = containerEl.querySelector('#user-email').value;
         const role = containerEl.querySelector('#user-role').value;
 
-        await dbEngine.addUser({ full_name, email, role, class_name: '10A1' });
+        await dbEngine.addUser({ full_name, email, role, status: 'approved', class_name: '10A1' });
         showToast('Đã thêm người dùng mới thành công!', 'success');
         renderAdminCenter(rootContainer);
     });
