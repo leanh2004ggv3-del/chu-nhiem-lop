@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classroom App 4.0 - Quản Lý Lớp Chủ Nhiệm</title>
+    <meta name="description" content="Hệ thống quản lý lớp chủ nhiệm 4.0 đầy đủ UI/UX/Database tích hợp Trợ lý AI Gemini tư vấn tâm lý học đường.">
+    
+    <!-- Tailwind CSS v3 CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- TOP HEADER / NAVBAR -->
+    <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-700/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+            
+            <!-- BRAND LOGO -->
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 via-teal-500 to-emerald-400 flex items-center justify-center text-white text-2xl shadow-lg shadow-indigo-500/20">
+                    🏫
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
+                        Classroom App <span class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-xs font-bold">10A1</span>
+                    </h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Hệ thống Quản lý Lớp chủ nhiệm Thông minh</p>
+                </div>
+            </div>
+
+            <!-- NAVIGATION TABS -->
+            <nav class="hidden md:flex items-center gap-1.5 bg-slate-100/80 dark:bg-slate-900/60 p-1.5 rounded-2xl border border-slate-200/60 dark:border-slate-800">
+                <button data-tab="dashboard" class="nav-tab-btn px-4 py-2 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow-md">
+                    📊 Bảng GVCN
+                </button>
+                <button data-tab="student-portal" class="nav-tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
+                    🎓 Cổng Học Sinh & Cán Sự
+                </button>
+                <button data-tab="materials" class="nav-tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
+                    📚 Học Liệu & Trò Chơi
+                </button>
+                <button data-tab="architecture" class="nav-tab-btn px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
+                    🗺️ Sơ Đồ Kiến Trúc 4 Tầng
+                </button>
+            </nav>
+
+            <!-- CONTROLS & ROLE SELECTOR -->
+            <div class="flex items-center gap-3">
+                <!-- ROLE SWITCHER -->
+                <div class="relative">
+                    <select id="role-selector" class="pl-9 pr-8 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+                        <option value="teacher">👨‍🏫 Giáo viên Chủ nhiệm (Admin)</option>
+                        <option value="officer">📋 Ban Cán sự Lớp (Officer)</option>
+                        <option value="student">🎓 Học sinh (Student)</option>
+                    </select>
+                    <span class="absolute left-3 top-2.5 text-sm pointer-events-none">👤</span>
+                </div>
+
+                <!-- DARK MODE TOGGLE -->
+                <button id="btn-theme-toggle" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition-all" title="Chuyển chế độ Sáng / Tối">
+                    🌙
+                </button>
+            </div>
+
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div id="app-main-content">
+            <!-- Dynamic Content Injected Here -->
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white/50 dark:bg-slate-800/50 border-t border-slate-200/80 dark:border-slate-700/80 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div>
+                © 2026 <strong>Classroom App</strong> - Học viên: <em>dangvansach86</em>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Supabase Active
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-medium">
+                    🤖 Gemini LLM Ready
+                </span>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module" src="./js/app.js"></script>
+    <script>
+        // Dark mode toggle logic
+        const themeBtn = document.getElementById('btn-theme-toggle');
+        themeBtn.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            themeBtn.textContent = isDark ? '☀️' : '🌙';
+        });
+    </script>
+</body>
+</html>

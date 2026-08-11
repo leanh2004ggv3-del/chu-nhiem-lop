@@ -1,0 +1,154 @@
+/**
+ * Main Application Orchestrator & State Controller
+ * Classroom App 4.0 - Lớp 10A1
+ */
+
+import { authService } from './features/auth/authService.js';
+import { renderTeacherDashboard } from './features/teacher/teacherDashboard.js';
+import { renderStudentPortal } from './features/student/studentPortal.js';
+import { renderMaterialsManager } from './features/materials/materialsManager.js';
+import { showToast } from './utils/notifications.js';
+
+class AppController {
+    constructor() {
+        this.mainContainer = null;
+        this.activeTab = 'dashboard';
+    }
+
+    init() {
+        this.mainContainer = document.getElementById('app-main-content');
+        this.bindGlobalNavigation();
+        this.bindRoleSelector();
+        
+        // Listen to role changes
+        authService.subscribe(role => {
+            this.handleRoleChange(role);
+        });
+
+        // Initial view load
+        this.renderActiveView();
+    }
+
+    bindGlobalNavigation() {
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const targetTab = e.currentTarget.getAttribute('data-tab');
+                this.switchTab(targetTab);
+            });
+        });
+    }
+
+    bindRoleSelector() {
+        const roleSelect = document.getElementById('role-selector');
+        if (roleSelect) {
+            roleSelect.value = authService.getRole();
+            roleSelect.addEventListener('change', (e) => {
+                authService.setRole(e.target.value);
+            });
+        }
+    }
+
+    switchTab(tabName) {
+        this.activeTab = tabName;
+        
+        // Update active UI tab states
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+            const isTarget = btn.getAttribute('data-tab') === tabName;
+            if (isTarget) {
+                btn.classList.add('bg-indigo-600', 'text-white', 'shadow-md');
+                btn.classList.remove('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100');
+            } else {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100');
+            }
+        });
+
+        this.renderActiveView();
+    }
+
+    handleRoleChange(role) {
+        if (role === 'student' || role === 'officer') {
+            this.switchTab('student-portal');
+        } else {
+            this.switchTab('dashboard');
+        }
+    }
+
+    renderActiveView() {
+        if (!this.mainContainer) return;
+
+        if (this.activeTab === 'dashboard') {
+            renderTeacherDashboard(this.mainContainer);
+        } else if (this.activeTab === 'student-portal') {
+            renderStudentPortal(this.mainContainer);
+        } else if (this.activeTab === 'materials') {
+            renderMaterialsManager(this.mainContainer);
+        } else if (this.activeTab === 'architecture') {
+            this.renderArchitectureDiagramView();
+        }
+    }
+
+    renderArchitectureDiagramView() {
+        this.mainContainer.innerHTML = `
+            <div class="space-y-6 animate-fadeIn">
+                <div class="bg-white/80 dark:bg-slate-800/80 p-6 rounded-3xl border border-slate-200/80 dark:border-slate-700/80 shadow-sm">
+                    <h2 class="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                        <span>🗺️</span> Sơ Đồ Kiến Trúc Hệ Thống 4 Tầng
+                    </h2>
+                    <p class="text-sm text-slate-500 mt-1">Mô tả luồng dữ liệu & tương tác giữa các tầng Frontend, Security Middleware, Backend API và Supabase Database</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    
+                    <!-- LAYER 1 -->
+                    <div class="p-5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-3">
+                        <div class="font-bold text-indigo-700 dark:text-indigo-300 text-sm uppercase">1. Tầng Giao Diện (Frontend)</div>
+                        <ul class="text-xs space-y-2 text-slate-600 dark:text-slate-300">
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🌐 Vite React / Single Page App</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">👨‍🏫 Admin / Teacher Dashboard</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🎓 Student & Officer Portal</li>
+                        </ul>
+                    </div>
+
+                    <!-- LAYER 2 -->
+                    <div class="p-5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 space-y-3">
+                        <div class="font-bold text-amber-700 dark:text-amber-300 text-sm uppercase">2. Tầng Bảo Mật & Middleware</div>
+                        <ul class="text-xs space-y-2 text-slate-600 dark:text-slate-300">
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🔒 Supabase AuthGuard</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🔀 Role-Based Router</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🤖 LLM Gateway (Gemini API)</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🛡️ Row Level Security (RLS)</li>
+                        </ul>
+                    </div>
+
+                    <!-- LAYER 3 -->
+                    <div class="p-5 rounded-2xl bg-teal-50/80 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 space-y-3">
+                        <div class="font-bold text-teal-700 dark:text-teal-300 text-sm uppercase">3. Tầng Nghiệp Vụ (Backend API)</div>
+                        <ul class="text-xs space-y-2 text-slate-600 dark:text-slate-300">
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">📋 Weekly Report Handler</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🎮 Materials & Game Manager</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🐻 AI Assistant & Counseling</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">⚙️ Auto-Evaluation Engine</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">📊 Word/Excel Exporter</li>
+                        </ul>
+                    </div>
+
+                    <!-- LAYER 4 -->
+                    <div class="p-5 rounded-2xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-3">
+                        <div class="font-bold text-emerald-700 dark:text-emerald-300 text-sm uppercase">4. Tầng CSDL (Database)</div>
+                        <ul class="text-xs space-y-2 text-slate-600 dark:text-slate-300">
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">📦 Supabase S3 Storage</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🗄️ Supabase PostgreSQL</li>
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        `;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const app = new AppController();
+    app.init();
+});
