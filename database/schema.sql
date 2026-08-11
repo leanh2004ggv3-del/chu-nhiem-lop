@@ -1,20 +1,28 @@
 -- ====================================================================
 -- HỆ THỐNG QUẢN LÝ LỚP CHỦ NHIỆM (CLASSROOM APP 4.0 - LỚP 10A1)
--- MÃ KHỞI TẠO CƠ SỞ DỮ LIỆU SUPABASE POSTGRESQL & ROW LEVEL SECURITY (RLS)
--- Copy toàn bộ nội dung này và dán vào Supabase SQL Editor -> Bấm RUN
+-- CƠ SỞ DỮ LIỆU SUPABASE POSTGRESQL - BẢNG USERS TÍCH HỢP USERNAME & PASSWORD
+-- Copy toàn bộ nội dung này dán vào Supabase SQL Editor -> Bấm RUN
 -- ====================================================================
 
--- 1. BẢNG NGUỜI DÙNG (USERS)
+-- 1. BẢNG NGUỜI DÙNG USERS (TÍCH HỢP USERNAME & PASSWORD)
 CREATE TABLE IF NOT EXISTS public.users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
     full_name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL,
+    email VARCHAR(100),
     role VARCHAR(20) NOT NULL CHECK (role IN ('teacher', 'officer', 'student')),
+    status VARCHAR(20) DEFAULT 'approved' CHECK (status IN ('approved', 'pending_approval')),
     class_name VARCHAR(50) DEFAULT '10A1',
     avatar_url TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- NẾU BẢNG USERS ĐÃ TỒN TẠI, BỔ SUNG CỘT USERNAME VÀ PASSWORD_HASH
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS username VARCHAR(50) UNIQUE;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS password_hash TEXT;
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'approved';
 
 -- 2. BẢNG BÁO CÁO TUẦN BAN CÁN SỰ (WEEKLY_REPORTS)
 CREATE TABLE IF NOT EXISTS public.weekly_reports (
@@ -74,8 +82,16 @@ CREATE TABLE IF NOT EXISTS public.evaluations (
 );
 
 -- ====================================================================
--- CHÈN DỮ LIỆU MẪU BAN ĐẦU (SAMPLE DATA INSERTION)
+-- CHÈN DỮ LIỆU MẪU BAN ĐẦU CÓ USERNAME & PASSWORD
+-- Mật khẩu mặc định: 123456
 -- ====================================================================
+
+INSERT INTO public.users (username, password_hash, full_name, email, role, status, class_name)
+VALUES 
+('teacher_admin', '123456', 'Thầy Dang Van Sach', 'teacher@school.edu.vn', 'teacher', 'approved', '10A1'),
+('officer_quan', '123456', 'Trần Minh Quân', 'quan.tm@student.edu.vn', 'officer', 'approved', '10A1'),
+('student_trang', '123456', 'Nguyễn Thu Trang', 'trang.nt@student.edu.vn', 'student', 'approved', '10A1')
+ON CONFLICT (username) DO NOTHING;
 
 INSERT INTO public.weekly_reports (week_number, officer_name, report_type, report_title, total_violations, commendations, details, status)
 VALUES 
@@ -89,14 +105,8 @@ VALUES
 ('Bộ Đề thi Đánh giá Năng lực Môn Tiếng Anh', 'Tiếng Anh', 'exam', 'https://example.com/de-thi-tieng-anh.pdf', '1.8 MB', 'Thầy Dang Van Sach')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO public.counseling_chats (message_text, sender)
-VALUES 
-('Em chào Gấu Trợ lý AI! Tuần này em bị điểm 6 môn Vật Lý, em thấy hơi nản lòng...', 'student'),
-('Chào em nhé! Đừng quá buồn nha. Một điểm 6 không thể định nghĩa năng lực của em được đâu. Em có muốn cùng Gấu lập kế hoạch ôn lại phần Lý này không nào? 🌟', 'ai')
-ON CONFLICT DO NOTHING;
-
 -- ====================================================================
--- KÍCH HOẠT ROW LEVEL SECURITY (RLS) & PHÂN QUYỀN TRUY CẬP SUPABASE
+-- CHÍNH SÁCH BẢO MẬT ROW LEVEL SECURITY (RLS)
 -- ====================================================================
 
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
@@ -106,14 +116,13 @@ ALTER TABLE public.quizzes_games ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.counseling_chats ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.evaluations ENABLE ROW LEVEL SECURITY;
 
--- CHO PHÉP TRUY VẤN & THÊM MỚI DỮ LIỆU ĐỐI VỚI CÁC TÁC VỤ WEB
+CREATE POLICY "Allow public select on users" ON public.users FOR SELECT USING (true);
+CREATE POLICY "Allow public insert on users" ON public.users FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow public update on users" ON public.users FOR UPDATE USING (true);
+
 CREATE POLICY "Enable read access for all users" ON public.weekly_reports FOR SELECT USING (true);
 CREATE POLICY "Enable insert access for all users" ON public.weekly_reports FOR INSERT WITH CHECK (true);
 CREATE POLICY "Enable update access for all users" ON public.weekly_reports FOR UPDATE USING (true);
 
 CREATE POLICY "Enable read access for materials" ON public.materials FOR SELECT USING (true);
 CREATE POLICY "Enable insert access for materials" ON public.materials FOR INSERT WITH CHECK (true);
-CREATE POLICY "Enable delete access for materials" ON public.materials FOR DELETE USING (true);
-
-CREATE POLICY "Enable read access for counseling" ON public.counseling_chats FOR SELECT USING (true);
-CREATE POLICY "Enable insert access for counseling" ON public.counseling_chats FOR INSERT WITH CHECK (true);

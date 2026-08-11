@@ -1,6 +1,6 @@
 /**
  * Supabase AuthGuard & Registration Service
- * Controls Strict Login / Registration Gate & Teacher Admin Approval Flow
+ * Controls Username & Password Registration / Login Gate with Supabase Synchronization
  */
 
 import { dbEngine } from '../../services/supabaseClient.js';
@@ -9,6 +9,7 @@ import { showToast } from '../../utils/notifications.js';
 export const PRESET_ACCOUNTS = {
     TEACHER: {
         id: 'usr-teacher',
+        username: 'teacher_admin',
         full_name: 'Thầy Dang Van Sach',
         email: 'teacher@school.edu.vn',
         role: 'teacher',
@@ -19,6 +20,7 @@ export const PRESET_ACCOUNTS = {
     },
     OFFICER: {
         id: 'usr-officer',
+        username: 'officer_quan',
         full_name: 'Trần Minh Quân',
         email: 'quan.tm@student.edu.vn',
         role: 'officer',
@@ -29,6 +31,7 @@ export const PRESET_ACCOUNTS = {
     },
     STUDENT: {
         id: 'usr-student',
+        username: 'student_trang',
         full_name: 'Nguyễn Thu Trang',
         email: 'trang.nt@student.edu.vn',
         role: 'student',
@@ -49,7 +52,7 @@ class AuthService {
     loadSession() {
         try {
             const saved = localStorage.getItem(this.sessionKey);
-            return saved ? JSON.parse(saved) : null; // Strict Auth Gate: null if not logged in
+            return saved ? JSON.parse(saved) : null; // Mandatory Login Gate
         } catch {
             return null;
         }
@@ -75,7 +78,6 @@ class AuthService {
     }
 
     isAdmin() {
-        // Admin status require role === 'teacher' AND status === 'approved'
         return this.currentUser && this.currentUser.role === 'teacher' && this.currentUser.status !== 'pending_approval';
     }
 
@@ -83,85 +85,83 @@ class AuthService {
         return this.currentUser && (this.currentUser.role === 'officer' || this.isAdmin());
     }
 
-    // --- REGISTER NEW ACCOUNT ---
-    async registerUser(fullName, email, password, role = 'student') {
-        const cleanEmail = email.trim().toLowerCase();
-        const isTeacherRequest = (role === 'teacher');
-        const userStatus = isTeacherRequest ? 'pending_approval' : 'approved';
-        
-        // Save to Supabase DB
-        const createdUser = await dbEngine.addUser({
-            full_name: fullName,
-            email: cleanEmail,
-            role: role,
-            status: userStatus,
-            class_name: '10A1'
-        });
+    // --- REGISTER NEW ACCOUNT WITH USERNAME & PASSWORD ---
+    async registerWithUsername(username, fullName, password, role = 'student') {
+        const cleanUsername = username.trim().toLowerCase();
 
-        const sessionObj = {
-            id: createdUser.id || 'usr-' + Date.now(),
-            full_name: fullName,
-            email: cleanEmail,
-            role: role,
-            status: userStatus,
-            role_name: role === 'teacher' ? 'Giáo viên Chủ nhiệm (Chờ duyệt)' : (role === 'officer' ? 'Ban Cán sự Lớp' : 'Học sinh'),
-            avatar: role === 'teacher' ? '👨‍🏫' : (role === 'officer' ? '📋' : '🎓'),
-            class_name: '10A1'
-        };
+        try {
+            const createdUser = await dbEngine.registerUserWithUsername({
+                username: cleanUsername,
+                password: password,
+                full_name: fullName,
+                role: role,
+                class_name: '10A1'
+            });
 
-        this.saveSession(sessionObj);
+            const userStatus = role === 'teacher' ? 'pending_approval' : 'approved';
+            const sessionObj = {
+                id: createdUser.id || 'usr-' + Date.now(),
+                username: cleanUsername,
+                full_name: fullName,
+                email: createdUser.email || `${cleanUsername}@school.edu.vn`,
+                role: role,
+                status: userStatus,
+                role_name: role === 'teacher' ? 'Giáo viên Chủ nhiệm (Chờ duyệt)' : (role === 'officer' ? 'Ban Cán sự Lớp' : 'Học sinh'),
+                avatar: role === 'teacher' ? '👨‍🏫' : (role === 'officer' ? '📋' : '🎓'),
+                class_name: '10A1'
+            };
 
-        if (isTeacherRequest) {
-            showToast(`Đăng ký vai trò GVCN thành công! Tài khoản của bạn đang chờ Admin hiện tại phê duyệt.`, 'warning');
-        } else {
-            showToast(`Đăng ký tài khoản thành công! Chào mừng ${fullName} gia nhập Lớp 10A1 🎉`, 'success');
+            this.saveSession(sessionObj);
+
+            if (role === 'teacher') {
+                showToast(`Đăng ký vai trò GVCN thành công! Tài khoản đang chờ Admin hiện tại phê duyệt.`, 'warning');
+            } else {
+                showToast(`Đăng ký thành công! Chào mừng ${fullName} (@${cleanUsername}) 🎉`, 'success');
+            }
+
+            return sessionObj;
+        } catch (err) {
+            showToast(`Lỗi đăng ký: ${err.message}`, 'error');
+            throw err;
         }
-
-        return sessionObj;
     }
 
-    // --- LOGIN ---
-    async loginWithEmail(email, password) {
-        const cleanEmail = email.trim().toLowerCase();
-        
-        // Match preset accounts or custom from DB
-        let matchedUser = Object.values(PRESET_ACCOUNTS).find(a => a.email.toLowerCase() === cleanEmail);
-        
-        if (!matchedUser) {
-            const dbUsers = await dbEngine.getUsers();
-            const foundInDb = dbUsers.find(u => u.email && u.email.toLowerCase() === cleanEmail);
+    // --- LOGIN WITH USERNAME & PASSWORD ---
+    async loginWithUsername(username, password) {
+        const cleanUsername = username.trim().toLowerCase();
 
-            if (foundInDb) {
+        // 1. Check Preset Demo Accounts
+        let matchedUser = Object.values(PRESET_ACCOUNTS).find(a => a.username.toLowerCase() === cleanUsername);
+
+        if (!matchedUser) {
+            // 2. Query Supabase Database
+            const dbUser = await dbEngine.loginWithUsername(cleanUsername, password);
+            if (dbUser) {
                 matchedUser = {
-                    id: foundInDb.id,
-                    full_name: foundInDb.full_name,
-                    email: foundInDb.email,
-                    role: foundInDb.role,
-                    status: foundInDb.status || 'approved',
-                    role_name: foundInDb.role === 'teacher' ? (foundInDb.status === 'pending_approval' ? 'GVCN (Chờ duyệt)' : 'Giáo viên Chủ nhiệm (Admin)') : 'Học sinh',
-                    avatar: foundInDb.role === 'teacher' ? '👨‍🏫' : '🎓',
-                    class_name: '10A1'
-                };
-            } else {
-                matchedUser = {
-                    id: 'usr-' + Date.now(),
-                    full_name: cleanEmail.split('@')[0],
-                    email: cleanEmail,
-                    role: cleanEmail.includes('teacher') || cleanEmail.includes('admin') ? 'teacher' : 'student',
-                    status: 'approved',
-                    role_name: cleanEmail.includes('teacher') ? 'Giáo viên Chủ nhiệm (Admin)' : 'Học sinh',
-                    avatar: cleanEmail.includes('teacher') ? '👨‍🏫' : '🎓',
+                    id: dbUser.id,
+                    username: dbUser.username,
+                    full_name: dbUser.full_name,
+                    email: dbUser.email,
+                    role: dbUser.role,
+                    status: dbUser.status || 'approved',
+                    role_name: dbUser.role === 'teacher' ? (dbUser.status === 'pending_approval' ? 'GVCN (Chờ duyệt)' : 'Giáo viên Chủ nhiệm (Admin)') : (dbUser.role === 'officer' ? 'Ban Cán sự Lớp' : 'Học sinh'),
+                    avatar: dbUser.role === 'teacher' ? '👨‍🏫' : (dbUser.role === 'officer' ? '📋' : '🎓'),
                     class_name: '10A1'
                 };
             }
         }
 
+        if (!matchedUser) {
+            showToast('Tên đăng nhập (Username) hoặc Mật khẩu không chính xác!', 'error');
+            return null;
+        }
+
         this.saveSession(matchedUser);
 
         if (matchedUser.role === 'teacher' && matchedUser.status === 'pending_approval') {
-            showToast(`Tài khoản GVCN của bạn đang chờ Admin phê duyệt. Bạn tạm truy cập với quyền Học sinh.`, 'warning');
+            showToast(`Tài khoản GVCN của bạn đang chờ Admin phê duyệt. Bạn tạm truy cập với quyền xem.`, 'warning');
         } else {
-            showToast(`Đăng nhập thành công! Chào mừng ${matchedUser.full_name}`, 'success');
+            showToast(`Đăng nhập thành công! Chào mừng ${matchedUser.full_name} (@${matchedUser.username})`, 'success');
         }
 
         return matchedUser;

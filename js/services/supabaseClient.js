@@ -1,7 +1,7 @@
 /**
  * Supabase Client & Realtime Data Engine
  * Integrates directly with Supabase PostgreSQL Database & Storage
- * ESM Import via CDN + Local Engine Fallback
+ * Full Support for Username & Password Synchronization
  */
 
 import { APP_CONFIG, MOCK_DATA } from '../config.js';
@@ -58,7 +58,101 @@ class SupabaseDataEngine {
         return supabaseClient;
     }
 
-    // --- USERS / ACCOUNTS CRUD & APPROVAL ---
+    // --- USERNAME & PASSWORD SUPABASE AUTHENTICATION ---
+    async registerUserWithUsername(userData) {
+        const client = this.getClient();
+        const cleanUsername = userData.username.trim().toLowerCase();
+        
+        if (client) {
+            try {
+                // 1. Check if Username already exists in Supabase DB
+                const { data: existingUser } = await client
+                    .from('users')
+                    .select('id, username')
+                    .eq('username', cleanUsername);
+
+                if (existingUser && existingUser.length > 0) {
+                    throw new Error('Tên đăng nhập (Username) này đã được sử dụng! Vui lòng chọn Username khác.');
+                }
+
+                // 2. Insert into Supabase Users table
+                const { data, error } = await client
+                    .from('users')
+                    .insert([{
+                        username: cleanUsername,
+                        password_hash: userData.password,
+                        full_name: userData.full_name,
+                        email: userData.email || `${cleanUsername}@school.edu.vn`,
+                        role: userData.role || 'student',
+                        status: userData.role === 'teacher' ? 'pending_approval' : 'approved',
+                        class_name: userData.class_name || '10A1'
+                    }])
+                    .select();
+
+                if (!error && data && data.length > 0) {
+                    return data[0];
+                } else if (error) {
+                    throw new Error(error.message);
+                }
+            } catch (err) {
+                console.warn('Supabase registerUserWithUsername notice:', err.message);
+                if (err.message.includes('Username')) throw err;
+            }
+        }
+
+        // Local Engine Fallback
+        const db = this.getDB();
+        db.users = db.users || [];
+        const existingLocal = db.users.find(u => u.username && u.username.toLowerCase() === cleanUsername);
+        if (existingLocal) {
+            throw new Error('Tên đăng nhập (Username) này đã được sử dụng!');
+        }
+
+        const newUser = {
+            id: 'usr-' + Date.now(),
+            username: cleanUsername,
+            password_hash: userData.password,
+            full_name: userData.full_name,
+            email: userData.email || `${cleanUsername}@school.edu.vn`,
+            role: userData.role || 'student',
+            status: userData.role === 'teacher' ? 'pending_approval' : 'approved',
+            class_name: '10A1',
+            created_at: new Date().toISOString()
+        };
+
+        db.users.push(newUser);
+        this.saveDB(db);
+        return newUser;
+    }
+
+    async loginWithUsername(username, password) {
+        const client = this.getClient();
+        const cleanUsername = username.trim().toLowerCase();
+
+        if (client) {
+            try {
+                const { data, error } = await client
+                    .from('users')
+                    .select('*')
+                    .eq('username', cleanUsername)
+                    .eq('password_hash', password);
+
+                if (!error && data && data.length > 0) {
+                    return data[0];
+                }
+            } catch (err) {
+                console.warn('Supabase loginWithUsername fallback:', err);
+            }
+        }
+
+        // Local Fallback Check
+        const db = this.getDB();
+        const users = db.users || [];
+        const found = users.find(u => u.username && u.username.toLowerCase() === cleanUsername && u.password_hash === password);
+        return found || null;
+    }
+
+    // --- USERS / ACCOUNTS LIST & CRUD ---
     async getUsers() {
         const client = this.getClient();
         if (client) {
@@ -69,33 +163,14 @@ class SupabaseDataEngine {
         }
         const db = this.getDB();
         return db.users || [
-            { id: 'usr-01', full_name: 'Thầy Dang Van Sach', email: 'teacher@school.edu.vn', role: 'teacher', status: 'approved', class_name: '10A1' },
-            { id: 'usr-02', full_name: 'Trần Minh Quân', email: 'quan.tm@student.edu.vn', role: 'officer', status: 'approved', class_name: '10A1' },
-            { id: 'usr-03', full_name: 'Lê Hoàng Anh', email: 'anh.lh@student.edu.vn', role: 'officer', status: 'approved', class_name: '10A1' },
-            { id: 'usr-04', full_name: 'Nguyễn Thu Trang', email: 'trang.nt@student.edu.vn', role: 'student', status: 'approved', class_name: '10A1' },
-            { id: 'usr-05', full_name: 'Phạm Đức Anh', email: 'anh.pd@student.edu.vn', role: 'student', status: 'approved', class_name: '10A1' }
+            { id: 'usr-01', username: 'teacher_admin', password_hash: '123456', full_name: 'Thầy Dang Van Sach', email: 'teacher@school.edu.vn', role: 'teacher', status: 'approved', class_name: '10A1' },
+            { id: 'usr-02', username: 'officer_quan', password_hash: '123456', full_name: 'Trần Minh Quân', email: 'quan.tm@student.edu.vn', role: 'officer', status: 'approved', class_name: '10A1' },
+            { id: 'usr-03', username: 'student_trang', password_hash: '123456', full_name: 'Nguyễn Thu Trang', email: 'trang.nt@student.edu.vn', role: 'student', status: 'approved', class_name: '10A1' }
         ];
     }
 
     async addUser(userData) {
-        const client = this.getClient();
-        if (client) {
-            try {
-                const { data, error } = await client.from('users').insert([{
-                    full_name: userData.full_name,
-                    email: userData.email,
-                    role: userData.role || 'student',
-                    status: userData.status || (userData.role === 'teacher' ? 'pending_approval' : 'approved'),
-                    class_name: userData.class_name || '10A1'
-                }]).select();
-                if (!error && data && data.length > 0) return data[0];
-            } catch (err) { console.warn('Supabase addUser fallback:', err); }
-        }
-        const db = this.getDB();
-        const newUser = { id: 'usr-' + Date.now(), created_at: new Date().toISOString(), ...userData };
-        db.users = [newUser, ...(db.users || [])];
-        this.saveDB(db);
-        return newUser;
+        return this.registerUserWithUsername(userData);
     }
 
     async updateUserRoleStatus(userId, newRole, newStatus) {

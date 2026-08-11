@@ -1,6 +1,6 @@
 /**
  * Login & Registration Gate UI Component
- * Renders full-screen Auth Gate or Modal for Login & Account Registration
+ * Provides Username & Password Forms for Login & Registration
  */
 
 import { authService } from './authService.js';
@@ -28,21 +28,21 @@ export function renderLoginModal(isFullScreenGate = false, defaultTab = 'login')
                     Classroom App 10A1
                 </h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                    ${isFullScreenGate ? '🔒 Bạn vui lòng Đăng Nhập hoặc Đăng Ký Tài Khoản để bắt đầu' : 'Hệ thống Quản lý Lớp chủ nhiệm 4.0'}
+                    ${isFullScreenGate ? '🔒 Vui lòng Đăng Nhập hoặc Đăng Ký Tài Khoản để tiếp tục' : 'Hệ thống Quản lý Lớp chủ nhiệm 4.0'}
                 </p>
             </div>
 
             <!-- TAB SWITCHER: 1. ĐĂNG NHẬP | 2. ĐĂNG KÝ MỚI -->
             <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
                 <button id="btn-auth-tab-login" class="py-2.5 rounded-xl transition-all ${defaultTab === 'login' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800'}">
-                    🔑 Đăng Nhập
+                    🔑 Đăng Nhập (Username)
                 </button>
                 <button id="btn-auth-tab-register" class="py-2.5 rounded-xl transition-all ${defaultTab === 'register' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800'}">
                     📝 Đăng Ký Tài Khoản Mới
                 </button>
             </div>
 
-            <!-- VIEW 1: FORM ĐĂNG NHẬP -->
+            <!-- VIEW 1: FORM ĐĂNG NHẬP BẰNG USERNAME & MẬT KHẨU -->
             <div id="view-auth-login" class="space-y-5 ${defaultTab === 'login' ? '' : 'hidden'}">
                 <!-- PRESET QUICK LOGIN CARDS -->
                 <div class="space-y-2">
@@ -52,58 +52,65 @@ export function renderLoginModal(isFullScreenGate = false, defaultTab = 'login')
                         <button data-preset="TEACHER" class="btn-preset-login p-3 rounded-2xl border border-indigo-200 dark:border-indigo-800/60 bg-indigo-50/60 dark:bg-indigo-950/30 hover:border-indigo-500 hover:scale-[1.02] transition-all text-center group">
                             <div class="text-2xl mb-1 group-hover:scale-110 transition-transform">👨‍🏫</div>
                             <div class="font-bold text-[11px] text-indigo-900 dark:text-indigo-200">GVCN / Admin</div>
+                            <div class="text-[9px] text-indigo-500 truncate mt-0.5 font-mono">teacher_admin</div>
                         </button>
 
                         <button data-preset="OFFICER" class="btn-preset-login p-3 rounded-2xl border border-teal-200 dark:border-teal-800/60 bg-teal-50/60 dark:bg-teal-950/30 hover:border-teal-500 hover:scale-[1.02] transition-all text-center group">
                             <div class="text-2xl mb-1 group-hover:scale-110 transition-transform">📋</div>
                             <div class="font-bold text-[11px] text-teal-900 dark:text-teal-200">Ban Cán Sự</div>
+                            <div class="text-[9px] text-teal-500 truncate mt-0.5 font-mono">officer_quan</div>
                         </button>
 
                         <button data-preset="STUDENT" class="btn-preset-login p-3 rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/60 dark:bg-rose-950/30 hover:border-rose-500 hover:scale-[1.02] transition-all text-center group">
                             <div class="text-2xl mb-1 group-hover:scale-110 transition-transform">🎓</div>
                             <div class="font-bold text-[11px] text-rose-900 dark:text-rose-200">Học Sinh</div>
+                            <div class="text-[9px] text-rose-500 truncate mt-0.5 font-mono">student_trang</div>
                         </button>
                     </div>
                 </div>
 
                 <div class="relative flex items-center justify-center my-2">
                     <div class="border-t border-slate-200 dark:border-slate-700 w-full"></div>
-                    <span class="bg-white dark:bg-slate-800 px-3 text-[10px] font-semibold text-slate-400 uppercase tracking-wider shrink-0">Hoặc Email & Mật khẩu</span>
+                    <span class="bg-white dark:bg-slate-800 px-3 text-[10px] font-semibold text-slate-400 uppercase tracking-wider shrink-0">Hoặc nhập Username & Mật khẩu</span>
                     <div class="border-t border-slate-200 dark:border-slate-700 w-full"></div>
                 </div>
 
                 <form id="form-login-account" class="space-y-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Email / Tài khoản</label>
-                        <input id="login-email" type="email" placeholder="teacher@school.edu.vn hoặc nva@student.edu.vn" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tên đăng nhập (Username)</label>
+                        <input id="login-username" type="text" placeholder="Ví dụ: teacher_admin, student_quan..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Mật khẩu</label>
-                        <input id="login-password" type="password" value="123456" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
+                        <input id="login-password" type="password" value="123456" placeholder="Nhập mật khẩu..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
                     </div>
 
                     <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2">
-                        <span>Đăng Nhập Vẫn Tiếp Tục</span>
+                        <span>Đăng Nhập Ngay</span>
                         <span>🚀</span>
                     </button>
                 </form>
             </div>
 
-            <!-- VIEW 2: FORM ĐĂNG KÝ TÀI KHOẢN MỚI -->
+            <!-- VIEW 2: FORM ĐĂNG KÝ TÀI KHOẢN MỚI BẰNG USERNAME & MẬT KHẨU -->
             <div id="view-auth-register" class="space-y-4 ${defaultTab === 'register' ? '' : 'hidden'}">
                 <form id="form-register-account" class="space-y-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Họ và Tên Học Sinh / GVCN</label>
-                        <input id="reg-fullname" type="text" placeholder="Nguyễn Văn A..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tên đăng nhập (Username)</label>
+                            <input id="reg-username" type="text" placeholder="Ví dụ: student_nam..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Họ và Tên Đầy Đủ</label>
+                            <input id="reg-fullname" type="text" placeholder="Nguyễn Văn A..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
+                        </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Email Đăng Nhập</label>
-                        <input id="reg-email" type="email" placeholder="nva.student@school.edu.vn..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
-                    </div>
+
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tạo Mật Khẩu</label>
                         <input id="reg-password" type="password" placeholder="Nhập mật khẩu..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
                     </div>
+
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Vai Trò Trong Lớp</label>
                         <select id="reg-role" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white">
@@ -114,7 +121,7 @@ export function renderLoginModal(isFullScreenGate = false, defaultTab = 'login')
                     </div>
 
                     <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2">
-                        <span>Hoàn Tất Đăng Ký & Vào Web</span>
+                        <span>Hoàn Tất Đăng Ký & Lưu Vào Supabase</span>
                         <span>✨</span>
                     </button>
                 </form>
@@ -157,24 +164,28 @@ export function renderLoginModal(isFullScreenGate = false, defaultTab = 'login')
         });
     });
 
-    // Custom Login Form Event
+    // Custom Username Login Form Event
     modal.querySelector('#form-login-account')?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const email = modal.querySelector('#login-email').value;
+        const username = modal.querySelector('#login-username').value;
         const pass = modal.querySelector('#login-password').value;
-        await authService.loginWithEmail(email, pass);
-        modal.remove();
+        const user = await authService.loginWithUsername(username, pass);
+        if (user) modal.remove();
     });
 
-    // Custom Registration Form Event
+    // Custom Username Registration Form Event
     modal.querySelector('#form-register-account')?.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const username = modal.querySelector('#reg-username').value;
         const fullName = modal.querySelector('#reg-fullname').value;
-        const email = modal.querySelector('#reg-email').value;
         const pass = modal.querySelector('#reg-password').value;
         const role = modal.querySelector('#reg-role').value;
 
-        await authService.registerUser(fullName, email, pass, role);
-        modal.remove();
+        try {
+            await authService.registerWithUsername(username, fullName, pass, role);
+            modal.remove();
+        } catch (err) {
+            // Toast displayed inside service
+        }
     });
 }
