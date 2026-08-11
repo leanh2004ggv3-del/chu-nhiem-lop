@@ -58,22 +58,63 @@ class SupabaseDataEngine {
         return supabaseClient;
     }
 
+    // --- USERS / ACCOUNTS CRUD ---
+    async getUsers() {
+        const client = this.getClient();
+        if (client) {
+            try {
+                const { data, error } = await client.from('users').select('*').order('created_at', { ascending: false });
+                if (!error && data && data.length > 0) return data;
+            } catch (err) { console.warn('Supabase getUsers fallback:', err); }
+        }
+        const db = this.getDB();
+        return db.users || [
+            { id: 'usr-01', full_name: 'Thầy Dang Van Sach', email: 'teacher@school.edu.vn', role: 'teacher', class_name: '10A1' },
+            { id: 'usr-02', full_name: 'Trần Minh Quân', email: 'quan.tm@student.edu.vn', role: 'officer', class_name: '10A1' },
+            { id: 'usr-03', full_name: 'Lê Hoàng Anh', email: 'anh.lh@student.edu.vn', role: 'officer', class_name: '10A1' },
+            { id: 'usr-04', full_name: 'Nguyễn Thu Trang', email: 'trang.nt@student.edu.vn', role: 'student', class_name: '10A1' },
+            { id: 'usr-05', full_name: 'Phạm Đức Anh', email: 'anh.pd@student.edu.vn', role: 'student', class_name: '10A1' }
+        ];
+    }
+
+    async addUser(userData) {
+        const client = this.getClient();
+        if (client) {
+            try {
+                const { data, error } = await client.from('users').insert([{
+                    full_name: userData.full_name,
+                    email: userData.email,
+                    role: userData.role || 'student',
+                    class_name: userData.class_name || '10A1'
+                }]).select();
+                if (!error && data && data.length > 0) return data[0];
+            } catch (err) { console.warn('Supabase addUser fallback:', err); }
+        }
+        const db = this.getDB();
+        const newUser = { id: 'usr-' + Date.now(), created_at: new Date().toISOString(), ...userData };
+        db.users = [newUser, ...(db.users || [])];
+        this.saveDB(db);
+        return newUser;
+    }
+
+    async deleteUser(id) {
+        const client = this.getClient();
+        if (client && !id.startsWith('usr-')) {
+            try { await client.from('users').delete().eq('id', id); } catch (err) {}
+        }
+        const db = this.getDB();
+        db.users = (db.users || []).filter(u => u.id !== id);
+        this.saveDB(db);
+    }
+
     // --- WEEKLY REPORTS ---
     async getWeeklyReports() {
         const client = this.getClient();
         if (client) {
             try {
-                const { data, error } = await client
-                    .from('weekly_reports')
-                    .select('*')
-                    .order('created_at', { ascending: false });
-
-                if (!error && data && data.length > 0) {
-                    return data;
-                }
-            } catch (err) {
-                console.warn('Supabase query fallback to local:', err);
-            }
+                const { data, error } = await client.from('weekly_reports').select('*').order('created_at', { ascending: false });
+                if (!error && data && data.length > 0) return data;
+            } catch (err) { console.warn('Supabase query fallback to local:', err); }
         }
         const db = this.getDB();
         return db.weeklyReports || [];
@@ -83,28 +124,19 @@ class SupabaseDataEngine {
         const client = this.getClient();
         if (client) {
             try {
-                const { data, error } = await client
-                    .from('weekly_reports')
-                    .insert([{
-                        week_number: reportData.week_number || 24,
-                        officer_name: reportData.officer_name,
-                        report_type: reportData.report_type,
-                        report_title: reportData.report_title || reportData.report_type,
-                        total_violations: reportData.total_violations || 0,
-                        commendations: reportData.commendations || '',
-                        details: reportData.details || '',
-                        status: 'submitted'
-                    }])
-                    .select();
-
-                if (!error && data && data.length > 0) {
-                    return data[0];
-                }
-            } catch (err) {
-                console.warn('Supabase insert fallback:', err);
-            }
+                const { data, error } = await client.from('weekly_reports').insert([{
+                    week_number: reportData.week_number || 24,
+                    officer_name: reportData.officer_name,
+                    report_type: reportData.report_type,
+                    report_title: reportData.report_title || reportData.report_type,
+                    total_violations: reportData.total_violations || 0,
+                    commendations: reportData.commendations || '',
+                    details: reportData.details || '',
+                    status: 'submitted'
+                }]).select();
+                if (!error && data && data.length > 0) return data[0];
+            } catch (err) { console.warn('Supabase insert fallback:', err); }
         }
-
         const db = this.getDB();
         const newReport = {
             id: 'rep-' + Date.now(),
@@ -121,18 +153,10 @@ class SupabaseDataEngine {
         const client = this.getClient();
         if (client && !reportId.startsWith('rep-')) {
             try {
-                const { data, error } = await client
-                    .from('weekly_reports')
-                    .update({ status: newStatus, teacher_notes: teacherNotes })
-                    .eq('id', reportId)
-                    .select();
-
+                const { data, error } = await client.from('weekly_reports').update({ status: newStatus, teacher_notes: teacherNotes }).eq('id', reportId).select();
                 if (!error && data) return data[0];
-            } catch (err) {
-                console.warn('Supabase update fallback:', err);
-            }
+            } catch (err) { console.warn('Supabase update fallback:', err); }
         }
-
         const db = this.getDB();
         const index = db.weeklyReports.findIndex(r => r.id === reportId);
         if (index !== -1) {
@@ -144,20 +168,24 @@ class SupabaseDataEngine {
         return null;
     }
 
+    async deleteReport(id) {
+        const client = this.getClient();
+        if (client && !id.startsWith('rep-')) {
+            try { await client.from('weekly_reports').delete().eq('id', id); } catch (err) {}
+        }
+        const db = this.getDB();
+        db.weeklyReports = (db.weeklyReports || []).filter(r => r.id !== id);
+        this.saveDB(db);
+    }
+
     // --- MATERIALS ---
     async getMaterials() {
         const client = this.getClient();
         if (client) {
             try {
-                const { data, error } = await client
-                    .from('materials')
-                    .select('*')
-                    .order('created_at', { ascending: false });
-
+                const { data, error } = await client.from('materials').select('*').order('created_at', { ascending: false });
                 if (!error && data && data.length > 0) return data;
-            } catch (err) {
-                console.warn('Supabase materials fetch fallback:', err);
-            }
+            } catch (err) { console.warn('Supabase materials fetch fallback:', err); }
         }
         const db = this.getDB();
         return db.materials || [];
@@ -167,29 +195,18 @@ class SupabaseDataEngine {
         const client = this.getClient();
         if (client) {
             try {
-                const { data, error } = await client
-                    .from('materials')
-                    .insert([{
-                        title: materialData.title,
-                        subject: materialData.subject,
-                        category: materialData.category || 'lecture',
-                        file_url: materialData.file_url,
-                        file_size: materialData.file_size || '1.5 MB'
-                    }])
-                    .select();
-
+                const { data, error } = await client.from('materials').insert([{
+                    title: materialData.title,
+                    subject: materialData.subject,
+                    category: materialData.category || 'lecture',
+                    file_url: materialData.file_url,
+                    file_size: materialData.file_size || '1.5 MB'
+                }]).select();
                 if (!error && data && data.length > 0) return data[0];
-            } catch (err) {
-                console.warn('Supabase add material fallback:', err);
-            }
+            } catch (err) { console.warn('Supabase add material fallback:', err); }
         }
-
         const db = this.getDB();
-        const newMat = {
-            id: 'mat-' + Date.now(),
-            created_at: new Date().toISOString().substring(0, 10),
-            ...materialData
-        };
+        const newMat = { id: 'mat-' + Date.now(), created_at: new Date().toISOString().substring(0, 10), ...materialData };
         db.materials = [newMat, ...(db.materials || [])];
         this.saveDB(db);
         return newMat;
@@ -198,14 +215,53 @@ class SupabaseDataEngine {
     async deleteMaterial(id) {
         const client = this.getClient();
         if (client && !id.startsWith('mat-')) {
-            try {
-                await client.from('materials').delete().eq('id', id);
-            } catch (err) {
-                console.warn('Supabase delete material fallback:', err);
-            }
+            try { await client.from('materials').delete().eq('id', id); } catch (err) {}
         }
         const db = this.getDB();
         db.materials = (db.materials || []).filter(m => m.id !== id);
+        this.saveDB(db);
+    }
+
+    // --- QUIZZES & GAMES ---
+    async getQuizzes() {
+        const client = this.getClient();
+        if (client) {
+            try {
+                const { data, error } = await client.from('quizzes_games').select('*').order('created_at', { ascending: false });
+                if (!error && data && data.length > 0) return data;
+            } catch (err) {}
+        }
+        const db = this.getDB();
+        return db.quizzes || [];
+    }
+
+    async addQuiz(quizData) {
+        const client = this.getClient();
+        if (client) {
+            try {
+                const { data, error } = await client.from('quizzes_games').insert([{
+                    title: quizData.title,
+                    subject: quizData.subject,
+                    questions_json: quizData.questions || [],
+                    points_reward: quizData.points_reward || 15
+                }]).select();
+                if (!error && data && data.length > 0) return data[0];
+            } catch (err) {}
+        }
+        const db = this.getDB();
+        const newQuiz = { id: 'quiz-' + Date.now(), created_at: new Date().toISOString(), ...quizData };
+        db.quizzes = [newQuiz, ...(db.quizzes || [])];
+        this.saveDB(db);
+        return newQuiz;
+    }
+
+    async deleteQuiz(id) {
+        const client = this.getClient();
+        if (client && !id.startsWith('quiz-')) {
+            try { await client.from('quizzes_games').delete().eq('id', id); } catch (err) {}
+        }
+        const db = this.getDB();
+        db.quizzes = (db.quizzes || []).filter(q => q.id !== id);
         this.saveDB(db);
     }
 
@@ -214,15 +270,9 @@ class SupabaseDataEngine {
         const client = this.getClient();
         if (client) {
             try {
-                const { data, error } = await client
-                    .from('counseling_chats')
-                    .select('*')
-                    .order('created_at', { ascending: true });
-
+                const { data, error } = await client.from('counseling_chats').select('*').order('created_at', { ascending: true });
                 if (!error && data && data.length > 0) return data;
-            } catch (err) {
-                console.warn('Supabase counseling chats fetch fallback:', err);
-            }
+            } catch (err) { console.warn('Supabase counseling chats fetch fallback:', err); }
         }
         const db = this.getDB();
         return db.counselingHistory || [];
@@ -232,20 +282,10 @@ class SupabaseDataEngine {
         const client = this.getClient();
         if (client) {
             try {
-                const { data, error } = await client
-                    .from('counseling_chats')
-                    .insert([{
-                        sender: sender,
-                        message_text: message
-                    }])
-                    .select();
-
+                const { data, error } = await client.from('counseling_chats').insert([{ sender: sender, message_text: message }]).select();
                 if (!error && data && data.length > 0) return data[0];
-            } catch (err) {
-                console.warn('Supabase add chat fallback:', err);
-            }
+            } catch (err) { console.warn('Supabase add chat fallback:', err); }
         }
-
         const db = this.getDB();
         const newMsg = {
             id: 'chat-' + Date.now(),
@@ -256,11 +296,6 @@ class SupabaseDataEngine {
         db.counselingHistory = [...(db.counselingHistory || []), newMsg];
         this.saveDB(db);
         return newMsg;
-    }
-
-    async getQuizzes() {
-        const db = this.getDB();
-        return db.quizzes || [];
     }
 }
 

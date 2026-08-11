@@ -7,7 +7,7 @@ import { authService } from './features/auth/authService.js';
 import { renderTeacherDashboard } from './features/teacher/teacherDashboard.js';
 import { renderStudentPortal } from './features/student/studentPortal.js';
 import { renderMaterialsManager } from './features/materials/materialsManager.js';
-import { showToast } from './utils/notifications.js';
+import { renderAdminCenter } from './features/admin/adminCenter.js';
 
 class AppController {
     constructor() {
@@ -79,6 +79,8 @@ class AppController {
 
         if (this.activeTab === 'dashboard') {
             renderTeacherDashboard(this.mainContainer);
+        } else if (this.activeTab === 'admin') {
+            renderAdminCenter(this.mainContainer);
         } else if (this.activeTab === 'student-portal') {
             renderStudentPortal(this.mainContainer);
         } else if (this.activeTab === 'materials') {
@@ -104,7 +106,8 @@ class AppController {
                     <div class="p-5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-3">
                         <div class="font-bold text-indigo-700 dark:text-indigo-300 text-sm uppercase">1. Tầng Giao Diện (Frontend)</div>
                         <ul class="text-xs space-y-2 text-slate-600 dark:text-slate-300">
-                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🌐 Vite React / Single Page App</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🌐 Single Page Application (SPA)</li>
+                            <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">👑 Super-Admin Management Center</li>
                             <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">👨‍🏫 Admin / Teacher Dashboard</li>
                             <li class="p-2 rounded-lg bg-white dark:bg-slate-800 shadow-sm">🎓 Student & Officer Portal</li>
                         </ul>
