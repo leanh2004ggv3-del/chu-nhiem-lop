@@ -1,6 +1,6 @@
 /**
  * Student & Officer Portal Component
- * Super easy, Gamified UI for Students & Class Officers
+ * Easy, Gamified UI for Students & Class Officers with Fixed AI Counselor Messages
  */
 
 import { dbEngine } from '../../services/supabaseClient.js';
@@ -32,7 +32,7 @@ export async function renderStudentPortal(containerEl) {
                 </div>
             </div>
 
-            <!-- TAB SECTIONS: 1. BAN CÁN SỰ NỘP BÁO CÁO | 2. TƯ VẤN TÂM LÝ AI | 3. TRÒ CHƠI HỌC TẬP | 4. KHO TÀI LIỆU -->
+            <!-- MAIN GRID LAYOUT -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 
                 <!-- LEFT COLUMN (2 COLS): COUNSELING CHAT & SUBMIT REPORT -->
@@ -58,26 +58,29 @@ export async function renderStudentPortal(containerEl) {
 
                         <!-- CHAT MESSAGES BOX -->
                         <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4 my-2 scrollbar-thin">
-                            ${chats.map(c => `
-                                <div class="flex ${c.sender === 'student' ? 'justify-end' : 'justify-start'} items-end gap-2">
-                                    ${c.sender === 'ai' ? '<span class="text-2xl">🐻</span>' : ''}
-                                    <div class="max-w-[80%] px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-sm ${
-                                        c.sender === 'student'
-                                            ? 'bg-indigo-600 text-white rounded-br-none'
-                                            : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-bl-none border border-slate-200/50'
-                                    }">
-                                        ${c.message}
-                                        <div class="text-[10px] mt-1 text-right ${c.sender === 'student' ? 'text-indigo-200' : 'text-slate-400'}">${c.time || ''}</div>
+                            ${chats.map(c => {
+                                const messageContent = c.message_text || c.message || '';
+                                return `
+                                    <div class="flex ${c.sender === 'student' ? 'justify-end' : 'justify-start'} items-end gap-2">
+                                        ${c.sender === 'ai' ? '<span class="text-2xl">🐻</span>' : ''}
+                                        <div class="max-w-[80%] px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-sm ${
+                                            c.sender === 'student'
+                                                ? 'bg-indigo-600 text-white rounded-br-none'
+                                                : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-bl-none border border-slate-200/50'
+                                        }">
+                                            ${messageContent}
+                                            <div class="text-[10px] mt-1 text-right ${c.sender === 'student' ? 'text-indigo-200' : 'text-slate-400'}">${c.time || ''}</div>
+                                        </div>
                                     </div>
-                                </div>
-                            `).join('')}
+                                `;
+                            }).join('')}
                         </div>
 
                         <!-- CHAT INPUT FORM -->
                         <form id="form-ai-chat" class="flex items-center gap-2 pt-3 border-t border-slate-200/80 dark:border-slate-700/80">
                             <input id="input-chat-msg" type="text" placeholder="Em muốn tâm sự hoặc hỏi Gấu điều gì nào? (Ví dụ: Em lo lắng bài thi sắp tới...)" 
                                    class="flex-1 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white" required />
-                            <button type="submit" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm flex items-center gap-2 shadow-md transition-all">
+                            <button id="btn-send-chat" type="submit" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm flex items-center gap-2 shadow-md transition-all">
                                 <span>Gửi</span>
                                 <span>🚀</span>
                             </button>
@@ -196,29 +199,33 @@ export async function renderStudentPortal(containerEl) {
         </div>
     `;
 
+    // Scroll chat box to bottom
+    const chatBox = containerEl.querySelector('#chat-messages');
+    if (chatBox) chatBox.scrollTop = chatBox.scrollHeight;
+
     // Bind Chat Form Event
     const chatForm = containerEl.querySelector('#form-ai-chat');
     const chatInput = containerEl.querySelector('#input-chat-msg');
-    const chatBox = containerEl.querySelector('#chat-messages');
+    const sendBtn = containerEl.querySelector('#btn-send-chat');
 
     chatForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const userMsg = chatInput.value.trim();
         if (!userMsg) return;
 
-        // Render Student Message
+        if (sendBtn) sendBtn.disabled = true;
+
+        // 1. Save & Render Student Message
         await dbEngine.addCounselingMessage('student', userMsg);
         chatInput.value = '';
+        await renderStudentPortal(containerEl);
 
-        // Refresh UI
-        renderStudentPortal(containerEl);
-
-        // Fetch AI Response
+        // 2. Query Gemini AI Counselor
         const aiReply = await askGeminiCounselor(userMsg);
         await dbEngine.addCounselingMessage('ai', aiReply);
 
-        // Re-render
-        renderStudentPortal(containerEl);
+        // 3. Re-render updated chat history
+        await renderStudentPortal(containerEl);
     });
 
     // Bind Report Form Event

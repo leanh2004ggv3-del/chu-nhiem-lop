@@ -211,8 +211,8 @@ function renderAdminUsersTab(containerEl, users, rootContainer) {
                         <input id="user-fullname" type="text" placeholder="Nguyễn Văn A..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Email</label>
-                        <input id="user-email" type="email" placeholder="nva@school.edu.vn..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Email / Username</label>
+                        <input id="user-email" type="text" placeholder="student_a hoặc nva@school.edu.vn..." class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm dark:text-white" required />
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Vai Trò (Role)</label>
@@ -240,7 +240,7 @@ function renderAdminUsersTab(containerEl, users, rootContainer) {
                     <table class="w-full text-left text-sm text-slate-600 dark:text-slate-300">
                         <thead class="bg-slate-100 dark:bg-slate-900 text-xs uppercase font-semibold text-slate-500">
                             <tr>
-                                <th class="p-4">Mã ID</th>
+                                <th class="p-4">Username</th>
                                 <th class="p-4">Họ và Tên</th>
                                 <th class="p-4">Email</th>
                                 <th class="p-4">Lớp</th>
@@ -252,9 +252,9 @@ function renderAdminUsersTab(containerEl, users, rootContainer) {
                         <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
                             ${users.map(u => `
                                 <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors">
-                                    <td class="p-4 font-mono text-xs text-slate-400">${u.id}</td>
+                                    <td class="p-4 font-mono font-bold text-indigo-600 dark:text-indigo-400 text-xs">${u.username || u.id}</td>
                                     <td class="p-4 font-bold text-slate-800 dark:text-slate-100">${u.full_name}</td>
-                                    <td class="p-4 text-xs text-indigo-600 dark:text-indigo-400">${u.email}</td>
+                                    <td class="p-4 text-xs text-slate-500">${u.email || u.username + '@school.edu.vn'}</td>
                                     <td class="p-4 text-xs font-semibold">${u.class_name || '10A1'}</td>
                                     <td class="p-4">
                                         <span class="px-2.5 py-1 rounded-full text-xs font-bold ${
@@ -313,7 +313,7 @@ function renderAdminUsersTab(containerEl, users, rootContainer) {
         const email = containerEl.querySelector('#user-email').value;
         const role = containerEl.querySelector('#user-role').value;
 
-        await dbEngine.addUser({ full_name, email, role, status: 'approved', class_name: '10A1' });
+        await dbEngine.addUser({ username: email.split('@')[0], password: '123456', full_name, email, role, status: 'approved', class_name: '10A1' });
         showToast('Đã thêm người dùng mới thành công!', 'success');
         renderAdminCenter(rootContainer);
     });
@@ -596,17 +596,20 @@ function renderAdminAiLogsTab(containerEl, chats) {
             <div class="bg-white/80 dark:bg-slate-800/80 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 shadow-sm">
                 <h3 class="font-bold text-slate-800 dark:text-slate-100 text-lg mb-4">Nhật Ký Các Cuộc Đàm Thoại AI Tâm Lý</h3>
                 <div class="space-y-3 max-h-[400px] overflow-y-auto pr-2">
-                    ${chats.map(c => `
-                        <div class="p-3.5 rounded-xl ${c.sender === 'student' ? 'bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800' : 'bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700'}">
-                            <div class="flex items-center justify-between text-xs font-bold mb-1">
-                                <span class="${c.sender === 'student' ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-600 dark:text-emerald-400'}">
-                                    ${c.sender === 'student' ? '🎓 Học sinh' : '🐻 Gấu Trợ Lý AI'}
-                                </span>
-                                <span class="text-slate-400 font-normal text-[10px]">${c.time || ''}</span>
+                    ${chats.map(c => {
+                        const msgContent = c.message_text || c.message || '';
+                        return `
+                            <div class="p-3.5 rounded-xl ${c.sender === 'student' ? 'bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800' : 'bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700'}">
+                                <div class="flex items-center justify-between text-xs font-bold mb-1">
+                                    <span class="${c.sender === 'student' ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-600 dark:text-emerald-400'}">
+                                        ${c.sender === 'student' ? '🎓 Học sinh' : '🐻 Gấu Trợ Lý AI'}
+                                    </span>
+                                    <span class="text-slate-400 font-normal text-[10px]">${c.time || ''}</span>
+                                </div>
+                                <div class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">${msgContent}</div>
                             </div>
-                            <div class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">${c.message}</div>
-                        </div>
-                    `).join('')}
+                        `;
+                    }).join('')}
                 </div>
             </div>
         </div>
