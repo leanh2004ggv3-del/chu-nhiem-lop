@@ -10,9 +10,9 @@ export const APP_CONFIG = {
     TEACHER_NAME: 'Thầy Dang Van Sach',
     TOTAL_STUDENTS: 40,
     
-    // Supabase Credentials (Thầy/Cô có thể điền thông tin Supabase vào đây hoặc nhập trên giao diện Web)
-    SUPABASE_URL: localStorage.getItem('supabase_url') || '',
-    SUPABASE_ANON_KEY: localStorage.getItem('supabase_anon_key') || '',
+    // Live Supabase Credentials chính thức của Thầy/Cô
+    SUPABASE_URL: 'https://fyjsfinxgfjcyuriijoe.supabase.co',
+    SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ5anNmaW54Z2ZqY3l1cmlpam9lIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0Mzk0NjIsImV4cCI6MjEwMjAxNTQ2Mn0.9KoZpBHOT8iGZLaxQ7SyzcXfnFtJlrUeKhb9YsiA7u8',
 
     // Gemini LLM API Key
     GEMINI_API_KEY: localStorage.getItem('gemini_api_key') || '',
