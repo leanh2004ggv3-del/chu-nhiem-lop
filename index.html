@@ -34,7 +34,7 @@
 <body class="bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300">
 
     <!-- TOP HEADER / NAVBAR -->
-    <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-700/80">
+    <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-800/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-700/80 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
             
             <!-- BRAND LOGO -->
@@ -44,36 +44,36 @@
                 </div>
                 <div>
                     <h1 class="font-extrabold text-xl tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                        Classroom App <span class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-xs font-bold">10A1 Auth</span>
+                        Classroom App <span class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 text-xs font-bold">10A1</span>
                     </h1>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Hệ thống Quản lý Lớp chủ nhiệm Thông minh</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Hệ thống Quản lý Lớp chủ nhiệm 4.0</p>
                 </div>
             </div>
 
             <!-- NAVIGATION TABS -->
             <nav class="hidden lg:flex items-center gap-1 bg-slate-100/80 dark:bg-slate-900/60 p-1.5 rounded-2xl border border-slate-200/60 dark:border-slate-800">
-                <button data-tab="dashboard" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow-md">
+                <button data-tab="dashboard" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold transition-all bg-indigo-600 text-white shadow-md">
                     📊 Bảng GVCN
                 </button>
-                <button data-tab="admin" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
+                <button data-tab="admin" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
                     👑 Quản Trị Admin
                 </button>
-                <button data-tab="student-portal" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
+                <button data-tab="student-portal" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
                     🎓 Cổng Học Sinh
                 </button>
-                <button data-tab="materials" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
+                <button data-tab="materials" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
                     📚 Học Liệu & Game
                 </button>
-                <button data-tab="architecture" class="nav-tab-btn px-3 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
+                <button data-tab="architecture" class="nav-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800 transition-all">
                     🗺️ Kiến Trúc 4 Tầng
                 </button>
             </nav>
 
-            <!-- CONTROLS, AUTH & ROLE SELECTOR -->
-            <div class="flex items-center gap-2">
+            <!-- CONTROLS, AUTH BUTTONS & ROLE SELECTOR -->
+            <div class="flex items-center gap-2.5">
                 
-                <!-- LOGGED IN USER PROFILE / LOGIN BUTTON -->
-                <div id="header-user-profile">
+                <!-- PROMINENT LOGIN / REGISTER DUAL BUTTONS AREA -->
+                <div id="header-user-profile" class="flex items-center gap-2">
                     <!-- Injected by JavaScript -->
                 </div>
 
@@ -81,16 +81,6 @@
                 <button id="btn-open-db-modal" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-all" title="Cấu hình kết nối CSDL Supabase">
                     <span>⚡ Supabase DB</span>
                 </button>
-
-                <!-- ROLE SWITCHER -->
-                <div class="relative hidden sm:block">
-                    <select id="role-selector" class="pl-8 pr-7 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
-                        <option value="teacher">👨‍🏫 GVCN (Admin)</option>
-                        <option value="officer">📋 Ban Cán sự</option>
-                        <option value="student">🎓 Học sinh</option>
-                    </select>
-                    <span class="absolute left-2.5 top-2.5 text-xs pointer-events-none">👤</span>
-                </div>
 
                 <!-- DARK MODE TOGGLE -->
                 <button id="btn-theme-toggle" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 transition-all" title="Chuyển chế độ Sáng / Tối">

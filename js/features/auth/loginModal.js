@@ -6,7 +6,7 @@
 import { authService } from './authService.js';
 import { showToast } from '../../utils/notifications.js';
 
-export function renderLoginModal(isFullScreenGate = false) {
+export function renderLoginModal(isFullScreenGate = false, defaultTab = 'login') {
     let modal = document.getElementById('modal-login-auth');
     if (modal) modal.remove();
 
@@ -28,22 +28,22 @@ export function renderLoginModal(isFullScreenGate = false) {
                     Classroom App 10A1
                 </h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                    ${isFullScreenGate ? '🔒 Vui lòng Đăng nhập hoặc Đăng ký tài khoản để tiếp tục' : 'Hệ thống Quản lý Lớp chủ nhiệm 4.0'}
+                    ${isFullScreenGate ? '🔒 Bạn vui lòng Đăng Nhập hoặc Đăng Ký Tài Khoản để bắt đầu' : 'Hệ thống Quản lý Lớp chủ nhiệm 4.0'}
                 </p>
             </div>
 
             <!-- TAB SWITCHER: 1. ĐĂNG NHẬP | 2. ĐĂNG KÝ MỚI -->
             <div class="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold">
-                <button id="btn-auth-tab-login" class="py-2.5 rounded-xl transition-all bg-indigo-600 text-white shadow-md">
+                <button id="btn-auth-tab-login" class="py-2.5 rounded-xl transition-all ${defaultTab === 'login' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800'}">
                     🔑 Đăng Nhập
                 </button>
-                <button id="btn-auth-tab-register" class="py-2.5 rounded-xl transition-all text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800">
-                    📝 Đăng Ký Tài Khoản
+                <button id="btn-auth-tab-register" class="py-2.5 rounded-xl transition-all ${defaultTab === 'register' ? 'bg-emerald-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-800'}">
+                    📝 Đăng Ký Tài Khoản Mới
                 </button>
             </div>
 
             <!-- VIEW 1: FORM ĐĂNG NHẬP -->
-            <div id="view-auth-login" class="space-y-5">
+            <div id="view-auth-login" class="space-y-5 ${defaultTab === 'login' ? '' : 'hidden'}">
                 <!-- PRESET QUICK LOGIN CARDS -->
                 <div class="space-y-2">
                     <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center">Đăng nhập nhanh 1-Click Demo:</div>
@@ -90,7 +90,7 @@ export function renderLoginModal(isFullScreenGate = false) {
             </div>
 
             <!-- VIEW 2: FORM ĐĂNG KÝ TÀI KHOẢN MỚI -->
-            <div id="view-auth-register" class="space-y-4 hidden">
+            <div id="view-auth-register" class="space-y-4 ${defaultTab === 'register' ? '' : 'hidden'}">
                 <form id="form-register-account" class="space-y-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Họ và Tên Học Sinh / GVCN</label>

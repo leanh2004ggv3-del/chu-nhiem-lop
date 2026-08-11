@@ -20,13 +20,12 @@ class AppController {
     init() {
         this.mainContainer = document.getElementById('app-main-content');
         this.bindGlobalNavigation();
-        this.bindUserAuthControls();
         
         // Listen to Auth State Changes
         authService.subscribe(user => {
             this.updateHeaderUserProfile(user);
             if (!user) {
-                renderLoginModal(true); // Mandatory full-screen Login/Register Gate if logged out
+                renderLoginModal(true, 'login'); // Strict full-screen Login/Register Gate if logged out
             } else {
                 this.handleRoleChange(user.role);
             }
@@ -34,7 +33,7 @@ class AppController {
 
         // Strict Auth Gate Check on Load
         if (!authService.isLoggedIn()) {
-            renderLoginModal(true); // Must log in or register first
+            renderLoginModal(true, 'login'); // Must log in or register first
         } else {
             this.updateHeaderUserProfile(authService.getUser());
             this.renderActiveView();
@@ -46,8 +45,8 @@ class AppController {
             btn.addEventListener('click', (e) => {
                 // Must be logged in first
                 if (!authService.isLoggedIn()) {
-                    showToast('🔒 Vui lòng Đăng nhập hoặc Đăng ký trước khi dùng web!', 'warning');
-                    renderLoginModal(true);
+                    showToast('🔒 Vui lòng Đăng Nhập hoặc Đăng Ký trước khi tiến hành trên web!', 'warning');
+                    renderLoginModal(true, 'login');
                     return;
                 }
 
@@ -56,26 +55,13 @@ class AppController {
                 // AuthGuard: Check Admin Role Protection
                 if (targetTab === 'admin' && !authService.isAdmin()) {
                     showToast('🔒 Yêu cầu đăng nhập tài khoản Giáo viên Chủ nhiệm / Admin!', 'warning');
-                    renderLoginModal(false);
+                    renderLoginModal(false, 'login');
                     return;
                 }
 
                 this.switchTab(targetTab);
             });
         });
-    }
-
-    bindUserAuthControls() {
-        const roleSelect = document.getElementById('role-selector');
-        if (roleSelect) {
-            roleSelect.value = authService.getRole() || 'student';
-            roleSelect.addEventListener('change', (e) => {
-                const newRole = e.target.value;
-                if (newRole === 'teacher') authService.loginAsPreset('TEACHER');
-                else if (newRole === 'officer') authService.loginAsPreset('OFFICER');
-                else authService.loginAsPreset('STUDENT');
-            });
-        }
     }
 
     updateHeaderUserProfile(user) {
@@ -100,18 +86,20 @@ class AppController {
                 authService.logout();
             });
         } else {
+            // PROMINENT DUAL BUTTONS: LOGIN & REGISTER
             profileEl.innerHTML = `
-                <button id="btn-trigger-login-modal" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1.5">
-                    <span>🔑 Đăng Nhập / Đăng Ký</span>
-                </button>
+                <div class="flex items-center gap-2">
+                    <button id="btn-trigger-login-modal" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1">
+                        <span>🔑 Đăng Nhập</span>
+                    </button>
+                    <button id="btn-trigger-register-modal" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-all flex items-center gap-1">
+                        <span>📝 Đăng Ký</span>
+                    </button>
+                </div>
             `;
-            profileEl.querySelector('#btn-trigger-login-modal')?.addEventListener('click', () => renderLoginModal(true));
-        }
 
-        // Sync role selector dropdown
-        const roleSelect = document.getElementById('role-selector');
-        if (roleSelect && user) {
-            roleSelect.value = user.role;
+            profileEl.querySelector('#btn-trigger-login-modal')?.addEventListener('click', () => renderLoginModal(true, 'login'));
+            profileEl.querySelector('#btn-trigger-register-modal')?.addEventListener('click', () => renderLoginModal(true, 'register'));
         }
     }
 
